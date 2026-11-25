@@ -1,5 +1,34 @@
 import { CharactersPlugin } from "../../../game/plugins/characters/CharactersPlugin";
 import { AnimationSmoothingConfig } from "../../../game/plugins/animationsmoothing/AnimationSmoothingConfig";
+import { BugReportPlugin } from "../../../game/plugins/bugreport/BugReportPlugin";
+import { VoiceChatPlugin } from "../../../game/plugins/voice/VoiceChatPlugin";
+import { AnimationSmoothingPlugin } from "../../../game/plugins/animationsmoothing/AnimationSmoothingPlugin";
+import { BankPlugin } from "../../../game/plugins/bank/BankPlugin";
+import { BankTagsPlugin } from "../../../game/plugins/banktags/BankTagsPlugin";
+import { ClueScrollPlugin } from "../../../game/plugins/cluescrolls/ClueScrollPlugin";
+import { ChatNotificationsPlugin } from "../../../game/plugins/chatnotifications/ChatNotificationsPlugin";
+import { ChatPastePlugin } from "../../../game/plugins/chatpaste/ChatPastePlugin";
+import { ExitGuardPlugin } from "../../../game/plugins/exitguard/ExitGuardPlugin";
+import { ChatFilterPlugin } from "../../../game/plugins/chatfilter/ChatFilterPlugin";
+import { MouseHighlightPlugin } from "../../../game/plugins/mousehighlight/MouseHighlightPlugin";
+import { RegenMeterPlugin } from "../../../game/plugins/regenmeter/RegenMeterPlugin";
+import { RunEnergyPlugin } from "../../../game/plugins/runenergy/RunEnergyPlugin";
+import { TimestampPlugin } from "../../../game/plugins/timestamp/TimestampPlugin";
+import { TickCounterPlugin } from "../../../game/plugins/tickcounter/TickCounterPlugin";
+import { WikiPlugin } from "../../../game/plugins/wiki/WikiPlugin";
+import { SkillsProgressBarsPlugin } from "../../../game/plugins/skillsprogressbars/SkillsProgressBarsPlugin";
+import { CombatLevelPlugin } from "../../../game/plugins/combatlevel/CombatLevelPlugin";
+import { CameraPlugin } from "../../../game/plugins/camera/CameraPlugin";
+import { ImmersiveRoofsPlugin } from "../../../game/plugins/immersiveroofs/ImmersiveRoofsPlugin";
+import { IsometricCameraPlugin } from "../../../game/plugins/isometric/IsometricCameraPlugin";
+import { WasdCameraPlugin } from "../../../game/plugins/wasdcamera/WasdCameraPlugin";
+import { KeyRemappingPlugin } from "../../../game/plugins/keyremapping/KeyRemappingPlugin";
+import { QuestHelperPlugin } from "../../../game/plugins/questhelper/QuestHelperPlugin";
+import { FirstPersonPlugin } from "../../../game/plugins/firstperson/FirstPersonPlugin";
+import { TouchControlsPlugin } from "../../../game/plugins/touchcontrols/TouchControlsPlugin";
+import { GameFrame317Plugin } from "../../../game/plugins/gameframe317/GameFrame317Plugin";
+import { PortraitModePlugin } from "../../../game/plugins/portraitmode/PortraitModePlugin";
+import { GpuPlugin } from "../../../game/plugins/gpu/GpuPlugin";
 import { PerformancePlugin } from "../../../game/performance/PerformancePlugin";
 import { GroundItemsConfig } from "../../../game/plugins/grounditems/GroundItemsConfig";
 import { InteractHighlightConfig } from "../../../game/plugins/interacthighlight/InteractHighlightConfig";
@@ -17,6 +46,31 @@ export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     ConfigPlugin,
     CharactersPlugin,
     PerformancePlugin,
+    DistantWorldPlugin,
+    ShaderFxPlugin,
+    RealWeatherPlugin,
+    CameraPlugin,
+    IsometricCameraPlugin,
+    ImmersiveRoofsPlugin,
+    WasdCameraPlugin,
+    // After WASD Camera, which it switches off while it is on.
+    KeyRemappingPlugin,
+    QuestHelperPlugin,
+    SkillsProgressBarsPlugin,
+    XpTrackerPlugin,
+    XpGlobesPlugin,
+    CustomXpDropsPlugin,
+    AgilityTrackerPlugin,
+    GatheringTrackerPlugin,
+    SlayerTrackerPlugin,
+    GuidePlugin,
+    ShortestPathPlugin,
+    // After VoiceChatPlugin: while voice chat holds the chatbox Report button, its clicks are voice's.
+    BugReportPlugin,
+    MouseHighlightPlugin,
+    WikiPlugin,
+    // Last: draws the tooltips the plugins above add (RuneLite's TooltipOverlay).
+    TooltipPlugin,
 ];
 
 export { TooltipPlugin };
