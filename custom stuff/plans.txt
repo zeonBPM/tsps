@@ -1,5 +1,12 @@
 
+some reward from completing all diaries of the same tier, related to brassica prime because of course it is
+“Feast of Brassica” - Cabbages heal 25 hp each, but drain 5 prayer points when eaten.
 
+
+
+take ideas from the deadman sigils, deadman breaches too.
+
+some way to obtain pvp gear, like vesta's. and make it actually usable
 
 
 add ruinous powers
@@ -16,6 +23,13 @@ two handed sword accuracy
 requires equivalent DEF level and half ATK level
 
 Add more 2h shields, wooden doors would be a low level one
+
+Wooden bulwark	tier iron
+Rune bulwark	tier rune
+
+Caledfwlch	tier dragon excalibur
+
+
 
 
 Using the diablo items 
