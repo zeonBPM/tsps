@@ -1,0 +1,72 @@
+
+
+
+
+add ruinous powers
+add god alignment prayers as per the reddit post
+check RS3 payer/curses too
+
+bulwarks
+make a few
+dagger melee strenght
+double kiteshield defences
+5 speed
+two handed sword accuracy
+
+requires equivalent DEF level and half ATK level
+
+Add more 2h shields, wooden doors would be a low level one
+
+
+Using the diablo items 
+Take some names from darkest dungeon, like rapturous 
+Bully + damage if you have higher hp than the enemy 
+Less level required to equip 
+Attack speed +1 maybe as a legendary only taking all slots, or as a set effect 
+Legendary effect that gives flat armor
+Set effect that's good but gives negative flat armor
+Legendary +1 prayer when hit, another one +1 on hit
+Higher superior monster chance 
+Higher drop rate 
+Provoke as an affix
+Vestments robe set gives prayer regen
+Permanent thrall set effect 
+
+Change the cape trimming behavior
+99 capes are untrimmed, 120 capes are trimmed 
+
+Innate 1/m prayer regen
+
+
+
+
+Make other weapon types not suck, like making halberds 5 speed and such
+Rebalance attack styles
+Scythes have stab instead of crush as secondary
+
+Make an abyssal flail, using a bludgeon on a whip.
+It's one handed.
+
+Add equal dragon weapon as a boss
+
+Make giant/moss keys higher drop rates so you aren't lvl 80 when you get a club 
+
+
+
+Add ancient curses?
+Add RS3 magic paper, it converts items to notes, costs 1k each.
+Enable run energy, but make it so it regenerates while using it too.
+
+Add mmo like titles? With stats?
+Maybe from finishing questlines or all diaries from a tier
+Like finishing dragonslayer 2 gives you a dragonslayer title, that makes dragon bones drop noted
+
+Remove pvp item restrictions 
+
+Add slayer guild? As per Anthony's video
+
+Swap clue scrolls to drop as casket rewards directly 
+
+Play bronzeman at x2 xp
+This allows you to get items from pvp too.
+With seller bots hopefully this will be a full experience
