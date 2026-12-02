@@ -13,11 +13,17 @@ add ruinous powers
 add god alignment prayers as per the reddit post
 check RS3 payer/curses too
 
+
+make daggers 3 speed
+make 2h swords 6 speed
+
+add combat pickaxes
+
 bulwarks
 make a few
 dagger melee strenght
 double kiteshield defences
-5 speed
+6 speed
 two handed sword accuracy
 
 requires equivalent DEF level and half ATK level
