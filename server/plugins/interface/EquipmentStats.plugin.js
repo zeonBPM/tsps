@@ -11,6 +11,8 @@ const EQUIPMENT_STATS_INTERFACE_ID = 84;
 const SIDE_BUTTON_SWITCH_SCRIPT = 915;
 const INVENTORY_TAB = 3;
 const MAIN_MODAL_TARGET_UID = (161 << 16) | 16;
+/** Plugins may replace the displayed speeds, e.g. a category-wide combat rebalance. */
+const ATTACK_SPEED_EVENT = "equipment:attack-speed";
 const EQUIPMENT_SLOT_COMPONENTS = [
   Equipment.HEAD_SLOT,
   Equipment.CAPE_SLOT,
@@ -195,10 +197,10 @@ function render(player, layout = STATS_LAYOUT) {
 
   const weapon = player.getWeapon?.();
   const fallbackSpeed = typeof weapon?.getSpeed === "function" ? weapon.getSpeed() : 4;
-  const baseSpeed = WeaponProfiles.attackSpeed(player, fallbackSpeed);
-  const actualSpeed = player.getBaseAttackSpeed();
-  send(`Base: ${(baseSpeed * 0.6).toFixed(1)}s`, layout.baseSpeed);
-  send(`Actual: ${(actualSpeed * 0.6).toFixed(1)}s`, layout.actualSpeed);
+  const speeds = { player, baseSpeed: WeaponProfiles.attackSpeed(player, fallbackSpeed), actualSpeed: player.getBaseAttackSpeed() };
+  pluginApi?.emitCustomEvent?.(ATTACK_SPEED_EVENT, speeds);
+  send(`Base: ${(speeds.baseSpeed * 0.6).toFixed(1)}s`, layout.baseSpeed);
+  send(`Actual: ${(speeds.actualSpeed * 0.6).toFixed(1)}s`, layout.actualSpeed);
 
   if (layout.weight !== undefined) send(`${getWeight(player)} kg`, layout.weight);
 }
@@ -305,7 +307,7 @@ function handleItemAction({ player, buttonId, action }) {
 module.exports = {
   name: "EquipmentStats",
   description: "Equipment stats screen opened from the worn-items tab, with the inventory beside it, so gear can be compared and swapped.",
-  _test: { formatTargetBonus, getTargetBonuses, getWeight, describeEffects, setText, sendSetText, addDataSetTexts },
+  _test: { formatTargetBonus, getTargetBonuses, getWeight, describeEffects, setText, sendSetText, addDataSetTexts, ATTACK_SPEED_EVENT },
   register(api) {
     pluginApi = api;
     BonusManager = api.getBonusManager();
