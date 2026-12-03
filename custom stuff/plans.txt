@@ -13,11 +13,13 @@ add ruinous powers
 add god alignment prayers as per the reddit post
 check RS3 payer/curses too
 
+add more scythes
+dragon scythe
+*make daggers 3 speed
+*make spears 2 tile range
+*make 2h swords 6 speed
 
-make daggers 3 speed
-make 2h swords 6 speed
-
-add combat pickaxes
+add combat pickaxes "warpicks"
 
 bulwarks
 make a few
@@ -27,6 +29,7 @@ double kiteshield defences
 two handed sword accuracy
 
 requires equivalent DEF level and half ATK level
+make them able to train DEF because wtf jagex fix this already
 
 Add more 2h shields, wooden doors would be a low level one
 
@@ -60,9 +63,9 @@ Innate 1/m prayer regen
 
 
 
-Make other weapon types not suck, like making halberds 5 speed and such
+*Make other weapon types not suck, like making halberds 5 speed and such
 Rebalance attack styles
-Scythes have stab instead of crush as secondary
+*Scythes have stab instead of crush as secondary
 
 Make an abyssal flail, using a bludgeon on a whip.
 It's one handed.
@@ -85,7 +88,7 @@ Remove pvp item restrictions
 
 Add slayer guild? As per Anthony's video
 
-Swap clue scrolls to drop as casket rewards directly 
+*Swap clue scrolls to drop as casket rewards directly 
 
 Play bronzeman at x2 xp
 This allows you to get items from pvp too.
