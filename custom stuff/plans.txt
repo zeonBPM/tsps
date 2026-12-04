@@ -56,6 +56,7 @@ Higher drop rate
 Provoke as an affix
 Vestments robe set gives prayer regen
 Permanent thrall set effect 
+extra hp common effect
 
 Change the cape trimming behavior
 99 capes are untrimmed, 120 capes are trimmed 
