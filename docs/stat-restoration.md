@@ -1,6 +1,6 @@
 # Stat restoration
 
-How boosted and lowered stats return to base on their own, and how Hitpoints regenerate.
+How boosted and lowered stats return to base on their own, and how Hitpoints and Prayer regenerate.
 
 - Lowered stats and Hitpoints: `Player.processStatRestoration`
   (`server/src/main/typescript/elvarg/game/entity/impl/player/Player.ts`), every turn, on cycle
@@ -11,8 +11,12 @@ How boosted and lowered stats return to base on their own, and how Hitpoints reg
 - Gear: `stats:hitpoints-regen` (`{ player, fast, amount }`, once per Hitpoints countdown), answered
   by the Hitpoints cape (`skillcapes/Passive.SkillCapes.js`) and the regen bracelet
   (`combat/effects/RegenBracelet.EquipmentEffects.js`).
+- Prayer (custom to this world): `plugins/skills/PrayerRegeneration.plugin.js`, one point every
+  100 ticks on its own countdown, with `stats:prayer-regen` (`{ player, amount, interval }`) as
+  the extension point.
 
-Tests: `server/tests/stat-restoration.test.cjs`, `server/tests/consumable-edge-cases.test.cjs`.
+Tests: `server/tests/stat-restoration.test.cjs`, `server/tests/prayer-regeneration.test.cjs`,
+`server/tests/consumable-edge-cases.test.cjs`.
 
 ## Sources
 
@@ -45,6 +49,11 @@ Everything here comes from these OSRS Wiki pages; no rsprox recording was used:
 - Hitpoints above base (anglerfish, Saradomin brew) drop a point every 100 ticks. Before, they
   never dropped. Rapid Heal switched on or off restarts the countdown; the Hitpoints timer is not
   saved, so a relog restarts it too.
+- Prayer gains a point every 100 ticks, custom to this world: OSRS does not restore Prayer on its
+  own. It runs on its own countdown and never reads or emits `stats:hitpoints-regen`, so Rapid
+  Restore, the regen bracelet and a Hitpoints cape do not raise it. Its countdown is not saved, so
+  a relog restarts it. Content that should raise it listens to `stats:prayer-regen`; `amount`
+  (default 1) is the points one tick restores and `interval` (default 100) the ticks to the next.
 - Preserve stretches a boost cycle by 30 seconds when it has been on for 15 seconds as the minute
   ends. Before, Preserve had no effect: the only code that read it never ran.
 - Player bots keep their boosts, as before; their lowered stats and Hitpoints restore.
