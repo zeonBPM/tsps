@@ -1751,7 +1751,7 @@ and `league:pact-effect` { player, effect } (an effect varbit's gameval name -> 
   `[1, 126]` set bit 63; 238: `[2, 88, 94]` bought nodes 44 and 47). The web client wrote the
   nodes unsigned until it matched (node 63 arrived as 63, which the server refused). Each is checked in the order selected (a later one may link to an
   earlier one), and each sends its own varps and effect; the unlock below plays once. The first pact must be the central one
-  (node 0); later ones must link to one held, with a point left and fewer than 40 spent. Then, in
+  (node 0); later ones must link to one held, with a point left and fewer than 44 spent. Then, in
   the recorded order: `talent_points_spent`, the unlock bit, the effect varbit, human_relic_unlock
   with `leagues_6_mastery_unlock` at height 92, `pvp_icons_comlevelrange` (5224) with the combat
   level, the tree closed, sounds 4215/4211/4213/4212 at 8/44/80/104, and the tree again five ticks
