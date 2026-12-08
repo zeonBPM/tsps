@@ -8,7 +8,7 @@
  *   left to spend ("Demonic Pact" for the first point earned, as 237/01098 shows, plural after).
  *   The tutorial's two points are two of them, Open the Leagues Menu and Complete the Leagues
  *   Tutorial, as recorded. The Wiki's 44 come from the tasks a character can reach (three regions,
- *   Varlamore, Karamja and the general ones); 40 can be spent (Common.spendable).
+ *   Varlamore, Karamja and the general ones); all 44 can be spent (Common.spendable).
  * - A reset task (data `resetTasks`) adds a reset after its point: talent_resets_available and the
  *   "Full Pact reset" line (237/01158, Defeat 3 unique Echo Bosses). The Hueycoatl's first kill is
  *   one (Wiki, 23 April 2026; it also sets talent_huey_pact_reset), and three come from echo bosses

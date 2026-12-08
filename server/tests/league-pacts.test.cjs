@@ -318,7 +318,7 @@ test("a pact task gives a point with the captured line; sharing an effect adds u
     buyNode(pacts, linkedRegen);
     assert.equal(pacts.sent.varbits.get(varbit("talent_regen_ammo_chance")), 50 + Common.nodes[linkedRegen].value, "values on one effect add up");
   }
-  // Forty spent at most, whatever was earned.
+  // Forty-four spent at most, whatever was earned.
   const reachable = [];
   const seen = new Set(Common.pacts(pacts));
   const queue = [...seen];
@@ -326,8 +326,8 @@ test("a pact task gives a point with the captured line; sharing an effect adds u
     for (const link of Common.nodes[queue.shift()].links) if (!seen.has(link)) { seen.add(link); queue.push(link); reachable.push(link); }
   }
   for (const index of reachable) buyNode(pacts, index);
-  assert.equal(Common.pacts(pacts).length, 40);
-  assert.match(pacts.sent.messages.at(-1), /more than 40/);
+  assert.equal(Common.pacts(pacts).length, 44);
+  assert.match(pacts.sent.messages.at(-1), /more than 44/);
   assert.equal(Common.spendable(pacts), 0);
 });
 
@@ -429,24 +429,24 @@ test("every node is reachable from the central pact, and Apply Changes stops at 
   assert.deepEqual(Common.pacts(first), [], "the first pact must be the central one, even with it later in the selection");
 });
 
-test("the cap: 40 spent whatever is earned, the points past it kept", () => {
+test("the cap: 44 spent whatever is earned, the points past it kept", () => {
   const pacts = character("pactcap");
   pacts.setAttribute(Common.POINTS_ATTRIBUTE, 44);
-  assert.equal(Common.spendable(pacts), 40);
+  assert.equal(Common.spendable(pacts), 44);
   const order = [];
   const seen = new Set([0]);
   const queue = [0];
-  while (queue.length && order.length < 41) {
+  while (queue.length && order.length < 45) {
     const index = queue.shift();
     order.push(index);
     for (const link of Common.nodes[index].links) if (!seen.has(link)) { seen.add(link); queue.push(link); }
   }
   for (const index of order) Interface.buy(pacts, index);
-  assert.equal(Common.pacts(pacts).length, 40);
+  assert.equal(Common.pacts(pacts).length, 44);
   assert.equal(Common.spendable(pacts), 0);
-  assert.equal(pacts.sent.messages.at(-1), "You cannot spend more than 40 pact points.");
+  assert.equal(pacts.sent.messages.at(-1), "You cannot spend more than 44 pact points.");
   Interface.reset(pacts);
-  assert.equal(Common.spendable(pacts), 40, "a reset gives the 40 back, the 44 still earned");
+  assert.equal(Common.spendable(pacts), 44, "a reset gives the 44 back, the 44 still earned");
   assert.equal(Common.earned(pacts), 44);
 });
 
