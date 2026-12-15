@@ -262,7 +262,9 @@ export class Trading {
                 waiting.push(item.clone());
             } else {
                 // resetAttributes clears the container below.
-                ItemOnGroundManager.registers(this.player, item.clone());
+                const returned = item.clone();
+                PluginManager.emitCustomEvent("trade:overflow-drop", { player: this.player, item: returned });
+                ItemOnGroundManager.registers(this.player, returned);
                 dropped = true;
             }
         });
@@ -436,7 +438,7 @@ export class Trading {
                 TradeState.TRADE_SCREEN, TradeState.ACCEPTED_TRADE_SCREEN)) return;
 
         const offered = from.getItems()[slot];
-        if (!offered || offered.getId() !== id) return;
+        if (!offered || offered.getId() !== id || offered.getAmount() <= 0) return;
         if (!Trading.canOffer(offered)) {
             this.player.sendMessage("You cannot trade that item.");
             return;
@@ -451,6 +453,8 @@ export class Trading {
         if (from.getAmount(id) === before) return;
 
         const partner = this.interact.getTrading();
+        const modified = this.state === TradeState.ACCEPTED_TRADE_SCREEN
+            || partner.state === TradeState.ACCEPTED_TRADE_SCREEN;
         this.state = partner.state = TradeState.TRADE_SCREEN;
         this.offerChangedAt = partner.offerChangedAt = Date.now();
         from.refreshItems();
@@ -459,6 +463,10 @@ export class Trading {
         const prices = Trading.offerPrices(this.container);
         this.player.getPacketSender().sendInterfaceScript(Trading.OWN_OFFER_PRICES_SCRIPT, prices);
         this.interact.getPacketSender().sendInterfaceScript(Trading.OTHER_OFFER_PRICES_SCRIPT, prices);
+        if (modified) {
+            this.sendState(false);
+            partner.sendState(false);
+        }
         this.startAcceptCountdown();
         partner.startAcceptCountdown();
 
@@ -478,21 +486,20 @@ export class Trading {
      * Moves up to `amount` of the item in `slot`, slot by slot, so each item
      * keeps its own metadata (charges, contents). A stack moves only from the
      * clicked slot; unstackable items start there and continue through the
-     * other tradeable slots holding the same item.
+     * other tradeable slots holding the same transfer identity.
      */
     private static moveItems(from: ItemContainer, to: ItemContainer, slot: number, amount: number): void {
         const clicked = from.getItems()[slot];
-        const id = clicked.getId();
         if (clicked.getDefinition().isStackable()) {
             const moving = clicked.clone().setAmount(Math.min(amount, clicked.getAmount()));
             from.switchItem(to, moving, false, slot, false);
         } else {
-            const slots = [slot, ...from.getItems().map((_, index) => index).filter((index) => index !== slot)];
+            const slots = [slot, ...from.getTransferSlots(slot).filter((index) => index !== slot)];
             let moved = 0;
             for (const index of slots) {
                 if (moved >= amount || to.getFreeSlots() <= 0) break;
                 const item = from.getItems()[index];
-                if (item.getId() !== id || !Trading.canOffer(item)) continue;
+                if (!Trading.canOffer(item)) continue;
                 from.switchItem(to, item.clone(), false, index, false);
                 moved++;
             }

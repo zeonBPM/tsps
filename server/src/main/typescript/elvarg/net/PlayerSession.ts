@@ -19,6 +19,7 @@ import {
   createNpcSyncState,
   createPlayerSyncState,
   ActorUpdateView,
+  HitsplatView,
   encodePlayerAppearance,
   encodeInitialPlayerSync,
   encodeLogoutResponse,
@@ -1113,13 +1114,15 @@ export class PlayerSession {
    * HitsplatID DAMAGE_ME / DAMAGE_OTHER). A splat the content set keeps its own type, and its
    * max hit form when the roll is one.
    */
-  private hitView(hit: any, onMe: boolean): { type: number; damage: number } {
+  private hitView(hit: any, onMe: boolean): HitsplatView {
     const own = onMe || (this.player != null && hit.getSource?.() === this.player);
+
     const set = hit.getSplatType?.(own) ?? null;
     const max = this.maxHitsplatType(hit, onMe, set);
     return {
       type: max ?? set ?? this.hitsplatType(hit.getHitmask(), own),
       damage: hit.getDamage(),
+
     };
   }
 
@@ -1129,10 +1132,12 @@ export class PlayerSession {
    * damage from a weapon or spell roll counts. `mine` is a splat type the content chose, whose own
    * max hit form applies instead of the hitmask's.
    */
+
   private maxHitsplatType(hit: any, onMe: boolean, mine: number | null = null): number | null {
     if (onMe || this.player == null || hit.getSource?.() !== this.player || hit.isMaxHit?.() !== true) return null;
     if (hit.getDamage() < this.player.getPacketSender().getVarbit(PlayerSession.MAX_HIT_THRESHOLD_VARBIT)) return null;
     if (mine != null) return PlayerSession.MAX_HIT_SPLAT_VARIANTS.get(mine) ?? null;
+
     const mask = hit.getHitmask();
     if (mask === HitMask.RED) return PlayerSession.DAMAGE_MAX_ME;
     if (mask === HitMask.YELLOW) return PlayerSession.DAMAGE_MAX_ME_YELLOW;
