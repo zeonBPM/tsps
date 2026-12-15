@@ -1,6 +1,6 @@
 {
   "name": "Old School RuneScape",
-  "plugins": { "PvpMode": false },
+  "plugins": { "PvpMode": false, "CharacterClasses": true },
   "pluginConfig": {
     "Bots:allowedActivities": ["bounty-hunter", "last-man-standing", "castle-wars", "soul-wars", "pest-control", "developer"]
   },
