@@ -4,6 +4,7 @@ import { drawTextGL, wrapTextToWidth } from "../../../../../widgets/components/T
 import { Plugin, type PluginDescriptor } from "../../../plugins/Plugin";
 import { CLIENT_TOKEN, inject } from "../../../plugins/PluginInjector";
 import { overlayFont, overlayFontsVersion } from "../OverlayFonts";
+import { isItemDragActive } from "../../../../../game/widgets/interaction/widgetDragHelpers";
 import { type Tooltip, TooltipManager } from "./TooltipManager";
 
 type Rgba = [number, number, number, number];
@@ -150,7 +151,8 @@ export class TooltipPlugin extends Plugin {
         const manager = tooltips ?? inject(TooltipManager);
         const osrsClient = client ?? inject<OsrsClient>(CLIENT_TOKEN);
         this.widgetOverlay = new TooltipOverlay(manager, () => {
-            if (!this.isStarted() || osrsClient.menuOpen) return undefined;
+            if (!this.isStarted() || osrsClient.menuOpen || (osrsClient.renderer?.canvas as any)?.__ui?.menu?.open
+                || isItemDragActive(osrsClient.getWidgetInteractionState?.())) return undefined;
             const x = Number(osrsClient.inputManager?.mouseX);
             const y = Number(osrsClient.inputManager?.mouseY);
             return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 ? { x, y } : undefined;

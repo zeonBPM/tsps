@@ -106,7 +106,7 @@ export class UseItemPacketListener {
       if (player.busy()) return;
       if (!MapObjects.stillStands(player, objectId, objectLocation, object)) return;
       // The item was checked at the click; dropped, banked or moved during the walk, the use is gone.
-      if (player.getInventory().getItems()[itemSlot]?.getId() !== itemId) return;
+      if (player.getInventory().getItems()[itemSlot] !== item || item.getId() !== itemId || item.getAmount() <= 0) return;
       player.getMovementQueue().reset();
       player.getMovementQueue().walkToReset();
       player.setPositionToFace(object.getLocation());

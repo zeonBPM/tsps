@@ -257,12 +257,12 @@ function sing(player, productId, amount, singer = null) {
   if (made <= 0 || !meetsLevel(player, recipe, singer)) return false;
   const inventory = player.getInventory();
   for (const { itemId, amount: need } of needsOf(recipe, singer)) inventory.delete(itemId, need * made);
-  for (let index = 0; index < made; index++) inventory.adds(productId, 1);
+  const items = inventory.addWithReceipt(new core.Item(productId, made), false);
   inventory.refreshItems();
   // `crystal-singing:sung` { player, itemId, amount }: what was sung, for the leagues' tasks. An elf's song counts too (rsprox.net
   // 1104: "Craft an Eternal Teleport Crystal"; Wiki, Raging Echoes League/Tasks: paying Reese or Conwenna, for armour as well).
   // Not "skills:produced", which production relics would double.
-  api.emitCustomEvent("crystal-singing:sung", { player, itemId: productId, amount: made });
+  api.emitCustomEvent("crystal-singing:sung", { player, itemId: productId, amount: made, items });
   if (singer) {
     thank(player, productId, singer, singerSong(singer, productId));
     return true;

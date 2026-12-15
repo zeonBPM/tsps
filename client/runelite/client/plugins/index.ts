@@ -32,6 +32,14 @@ import { GpuPlugin } from "../../../game/plugins/gpu/GpuPlugin";
 import { PerformancePlugin } from "../../../game/performance/PerformancePlugin";
 import { GroundItemsConfig } from "../../../game/plugins/grounditems/GroundItemsConfig";
 import { InteractHighlightConfig } from "../../../game/plugins/interacthighlight/InteractHighlightConfig";
+import { InteractHighlightPlugin } from "../../../game/plugins/interacthighlight/InteractHighlightPlugin";
+import { InventoryTagsPlugin } from "../../../game/plugins/inventorytags/InventoryTagsPlugin";
+import { RunePouchPlugin } from "../../../game/plugins/runepouch/RunePouchPlugin";
+import { ItemStatsPlugin } from "../../../game/plugins/itemstats/ItemStatsPlugin";
+import { DiabloItemsPlugin } from "../../../game/plugins/diabloitems/DiabloItemsPlugin";
+import { ItemPricesPlugin } from "../../../game/plugins/itemprices/ItemPricesPlugin";
+import { ItemRarityPlugin } from "../../../game/plugins/itemrarity/ItemRarityPlugin";
+import { MenuSwapperPlugin } from "../../../game/plugins/menuswapper/MenuSwapperPlugin";
 import { keepMenuSwapperForSavedSwaps } from "../../../game/plugins/menuswapper/migrateMenuSwapper";
 import { NotesConfig } from "../../../game/plugins/notes/NotesConfig";
 import { LegacyTileMarkersConfig } from "../../../game/plugins/tilemarkers/migrateTileMarkers";
@@ -44,6 +52,60 @@ import type { PluginClass } from "./Plugin";
 /** Static core plugin list (RuneLite's `PluginManager.loadCorePlugins`). */
 export const CORE_PLUGINS: ReadonlyArray<PluginClass> = [
     ConfigPlugin,
+    VoiceChatPlugin,
+    HdPlugin,
+    FirstPersonPlugin,
+    TouchControlsPlugin,
+    PortraitModePlugin,
+    GameFrame317Plugin,
+    GroundItemsPlugin,
+    LootTrackerPlugin,
+    InventorySetupsPlugin,
+    DoorKickerPlugin,
+    InteractHighlightPlugin,
+    GroundMarkerPlugin,
+    MultiLinesPlugin,
+    TileMarkersPlugin,
+    TilePacksPlugin,
+    MenuSwapperPlugin,
+    // After Menu Swapper: its "Inventory tag" submenu joins the swapped menu.
+    InventoryTagsPlugin,
+    ItemStatsPlugin,
+    DiabloItemsPlugin,
+    ItemPricesPlugin,
+    ItemRarityPlugin,
+    RunePouchPlugin,
+    BankTagsPlugin,
+    // After Bank Tags: its tag tab title is set before the value joins it.
+    BankPlugin,
+    // After Bank Tags: it registers its "clue" tags with Bank Tags' TagManager.
+    ClueScrollPlugin,
+    CombatLevelPlugin,
+    MonsterExaminePlugin,
+    NotesPlugin,
+    NpcIndicatorsPlugin,
+    PlayerIndicatorsPlugin,
+    ImplingsPlugin,
+    ObjectIndicatorsPlugin,
+    ChatNotificationsPlugin,
+    ChatPastePlugin,
+    // Not order-sensitive; it only ever intercepts the browser's own navigation.
+    ExitGuardPlugin,
+    TimestampPlugin,
+    ChatFilterPlugin,
+    // Rewrites drawn text only; after the chat plugins, whose chatbox callbacks it shares.
+    OsrsTranslatePlugin,
+    AnimationSmoothingPlugin,
+    TimersPlugin,
+    StatusBarsPlugin,
+    RegenMeterPlugin,
+    PingGrapherPlugin,
+    RunEnergyPlugin,
+    TickCounterPlugin,
+    IdleNotifierPlugin,
+    SpellbookPlugin,
+    PrayerPlugin,
+    PestControlPlugin,
     CharactersPlugin,
     PerformancePlugin,
     DistantWorldPlugin,
