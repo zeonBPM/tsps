@@ -218,6 +218,7 @@ export class WidgetsOverlay implements Overlay {
     private widgetEntries: WidgetRenderEntry[] = [];
     /** Overlays for the current pass, drawn from inside the tree at an anchor widget. */
     private currentWidgetOverlays: WidgetOverlay[] | null = null;
+    private currentItemSpriteOverlays: WidgetOverlay[] = [];
     private currentBeforeMenuOverlays: WidgetOverlay[] = [];
     private overlayDrawnThisPass = false;
     private menuOverlayDrawnThisPass = false;
@@ -523,6 +524,9 @@ export class WidgetsOverlay implements Overlay {
             keepChromeUids: gameFrame?.keepChrome?.(),
             widgetOverlayAnchors: WIDGET_OVERLAY_ANCHORS,
             widgetOverlayAnchorDrawn: () => this.drawWidgetOverlaysAtAnchor(),
+            drawItemSpriteOverlay: this.currentItemSpriteOverlays.length ? (context) => {
+                for (const overlay of this.currentItemSpriteOverlays) overlay.drawItemSprite?.(context);
+            } : undefined,
             rootOffsetX:
                 typeof (root as any).__widgetRenderOffsetX === "number"
                     ? Math.round(Number((root as any).__widgetRenderOffsetX) * this.overlayScaleX)
@@ -1022,6 +1026,7 @@ export class WidgetsOverlay implements Overlay {
             ...(this.ctx.getGameContext?.()?.osrsClient?.clientPlugins?.widgetOverlays?.() ?? []),
             clickCrossOverlay,
         ], this.ctx.getWidgetManager?.()?.rootInterface ?? -1);
+        this.currentItemSpriteOverlays = allWidgetOverlays.filter((overlay) => overlay.drawItemSprite);
         // Below-widget overlays draw first in a full pass; the rest draw in or above the tree.
         const belowWidgetOverlays = allWidgetOverlays.filter((overlay) => overlay.drawBelowWidgets === true);
         const widgetOverlays = allWidgetOverlays.filter(

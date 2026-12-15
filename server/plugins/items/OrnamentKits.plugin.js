@@ -307,6 +307,20 @@ function previewDeathCost(query) {
   query.cost = plain.cost;
 }
 
+function preservesInstance(event) {
+  const itemId = event.item.getId();
+  if (event.action === "action" && (event.option === "Revert" || event.option === "Dismantle" || event.option === "Detach")) {
+    const plain = plainForm(itemId);
+    if (plain && !plain.entry.cleaningCloth && plain.entry.revertable) event.preserves = true;
+  }
+  if (event.action !== "use" || !event.reagent) return;
+  const reagentId = event.reagent.getId();
+  const match = findEntry(reagentId, itemId);
+  if (match?.kitOnLeft || (reagentId === core.ItemIdentifiers.CLEANING_CLOTH && byResult.get(itemId)?.cleaningCloth)) {
+    event.preserves = true;
+  }
+}
+
 /** Revert from the item's Revert/Dismantle option, returning the kit for entries that specify it. */
 function revertItem(event) {
   if (event.option !== "Revert" && event.option !== "Dismantle" && event.option !== "Detach") {
@@ -400,6 +414,7 @@ module.exports = {
     api.onItemAction(revertItem);
     api.onCustomEvent("ornament-kits:plain-form", answerPlainForm);
     api.onCustomEvent("player-death:cosmetic", cosmeticOnDeath);
+    api.onCustomEvent("item:preserves-instance", preservesInstance);
     api.onPlayerDeathItemDrop(loseRecolourOnPvpDeath);
     api.onCustomEvent("items:lost-to-pvp-killer", lostRecolourToPvpKiller);
     api.onCustomEvent("player-death:components", splitOnPvpDeath);

@@ -1,0 +1,867 @@
+DIABLO ITEMS - EFFECTS / AFFIXES / UNIQUES (from imported DiabloItems.plugin.js)
+Source: server/plugins/imported/diablo-items/DiabloItems.plugin.js (TSPS #7783 / diablo-items 1.0.0)
+
+=== ROLL / RARITY CHANCES (base, natural drop roll) ===
+Category roll (categoryRoll): roll 0-100; checked in order: rare, magic, unique, set; else normal.
+Defaults (configurable): magic/uncommon = 13% (DiabloItems:uncommonPercent, default 13), rare = 2% * (1 + rareFind/100) (capped so total <= 100-unique-set-magic), unique = 0.1%, set = 0.4%, normal = remainder.
+Default example (rareFind 0): rare 2.00%, magic 13.00%, unique 0.10%, set 0.40%, normal 84.50%.
+Note: "rareFavored" affixes get 1.35x weight when rolling a Rare item. Natural rolls also use progression/tier weighting (early/mid/late by req level) and power tiers; admin/manual picks use raw weight.
+
+=== STAT AFFIXES (rolled onto Magic/Rare as prefix/suffix; chance shown as weight share within same type+family pool) ===
+Count: 73
+
+-- prefix | families=armour (pool weight total 410) --
+- Stout [stout] weight=70 (17.07% of this pool) | effects: melee-defence 2..4
+- Stalwart [stalwart] weight=65 (15.85% of this pool) | effects: melee-defence 3..6
+- Defiant [defiant] weight=40 (9.76% of this pool) | effects: all-defence 1..3
+- Ascetic [ascetic-v2] weight=35 (8.54% of this pool) | effects: prayer 1..2; run-restore-percent 3..5
+- Bulwark [bulwark-v2] weight=35 (8.54% of this pool) | effects: melee-defence 4..6
+- Evasive [evasive-v2] weight=35 (8.54% of this pool) | effects: ranged-defence 4..6
+- Insulated [insulated-v2] weight=35 (8.54% of this pool) | effects: magic-defence 4..6
+- Pilgrim's [pilgrims-v2] weight=35 (8.54% of this pool) | effects: run-restore-percent 6..8
+- Reinforced [reinforced] weight=35 (8.54% of this pool) | effects: all-defence 2..4; all-accuracy -5..-2
+- Stalagmite [stalagmite] weight=18 (4.39% of this pool) rareFavored | effects: incoming-damage-percent -1..-1; all-accuracy -5..-3
+- Cracked [cracked] weight=7 (1.71% of this pool) | effects: all-defence -10..-5
+
+-- prefix | families=magic+melee+ranged (pool weight total 25) --
+- Vampiric [vampiric] weight=25 (100.00% of this pool) rareFavored | effects: lifesteal-bp 50..125; all-accuracy -6..-3
+
+-- prefix | families=magic (pool weight total 279) --
+- Mystic [mystic] weight=100 (35.84% of this pool) | effects: magic-accuracy 3..6
+- Arcane [arcane] weight=40 (14.34% of this pool) | effects: magic-damage 1..1
+- Focused [focused-v2] weight=35 (12.54% of this pool) | effects: magic-accuracy 5..7
+- Occult [occult] weight=35 (12.54% of this pool) | effects: magic-damage 1..1; prayer -3..-2
+- Spellbound [spellbound-v2] weight=35 (12.54% of this pool) | effects: magic-accuracy 3..5; prayer 1..1
+- Volatile [volatile] weight=27 (9.68% of this pool) rareFavored | effects: magic-damage 1..3; magic-accuracy -9..-5
+- Faded [faded] weight=7 (2.51% of this pool) | effects: magic-damage -2..-1
+
+-- prefix | families=melee+ranged (pool weight total 15) --
+- Relentless [relentless] weight=8 (53.33% of this pool) power=exceptional rareFavored | effects: attack-ticks -1..-1
+- Sluggish [sluggish] weight=7 (46.67% of this pool) | effects: attack-ticks 1..1
+
+-- prefix | families=melee (pool weight total 711) --
+- Brutal [brutal] weight=100 (14.06% of this pool) | effects: melee-strength 1..2
+- Crushing [crushing] weight=100 (14.06% of this pool) | effects: crush-accuracy 3..6
+- Keen [keen] weight=100 (14.06% of this pool) | effects: slash-accuracy 3..6
+- Piercing [piercing] weight=100 (14.06% of this pool) | effects: stab-accuracy 3..6
+- Balanced [balanced-v2] weight=35 (4.92% of this pool) | effects: melee-accuracy 3..5
+- Duelling [duelling-v2] weight=35 (4.92% of this pool) | effects: melee-accuracy 4..6; melee-defence 1..2
+- Lancing [lancing-v2] weight=35 (4.92% of this pool) | effects: stab-accuracy 5..7
+- Pulverising [pulverising-v2] weight=35 (4.92% of this pool) | effects: crush-accuracy 5..7
+- Serrated [serrated-v2] weight=35 (4.92% of this pool) | effects: slash-accuracy 5..7
+- Tempered [tempered-v2] weight=35 (4.92% of this pool) | effects: melee-defence 4..6
+- Savage [savage] weight=32 (4.50% of this pool) rareFavored | effects: melee-strength 3..4; melee-defence -8..-4
+- Reckless [reckless-v2] weight=28 (3.94% of this pool) rareFavored | effects: melee-strength 2..4; melee-accuracy -9..-5
+- Bloodbound [bloodbound] weight=18 (2.53% of this pool) rareFavored | effects: lifesteal-bp 75..150; melee-strength 1..2; prayer -3..-2
+- Colossal [colossal] weight=16 (2.25% of this pool) | effects: melee-strength 4..5; attack-ticks 1..1
+- Blunted [blunted] weight=7 (0.98% of this pool) | effects: melee-strength -3..-1
+
+-- prefix | families=ranged (pool weight total 373) --
+- Deadly [deadly] weight=100 (26.81% of this pool) | effects: ranged-strength 1..2
+- Steady [steady] weight=70 (18.77% of this pool) | effects: ranged-accuracy 2..4
+- Precise [precise] weight=65 (17.43% of this pool) | effects: ranged-accuracy 3..6
+- Farsighted [farsighted-v2] weight=35 (9.38% of this pool) | effects: ranged-accuracy 3..5; run-restore-percent 4..6
+- Fleet [fleet-v2] weight=35 (9.38% of this pool) | effects: run-restore-percent 7..11
+- Hunter's [hunters-v2] weight=35 (9.38% of this pool) | effects: ranged-strength 1..2; run-restore-percent 2..4
+- Overdrawn [overdrawn] weight=26 (6.97% of this pool) rareFavored | effects: ranged-strength 2..4; ranged-accuracy -8..-4
+- Wayward [wayward] weight=7 (1.88% of this pool) | effects: ranged-accuracy -8..-4
+
+-- suffix | families=armour+magic+melee+ranged (pool weight total 81) --
+- of Devotion [devotion] weight=60 (74.07% of this pool) | effects: prayer 1..2
+- of Doubt [doubt] weight=7 (8.64% of this pool) | effects: all-accuracy -8..-4
+- of Frailty [frailty] weight=7 (8.64% of this pool) | effects: all-defence -12..-6
+- of Privation [privation] weight=7 (8.64% of this pool) | effects: prayer -3..-1
+
+-- suffix | families=armour (pool weight total 517) --
+- of Deflection [deflection] weight=100 (19.34% of this pool) | effects: ranged-defence 3..6
+- of Fortitude [fortitude] weight=100 (19.34% of this pool) | effects: melee-defence 3..6
+- of Warding [warding] weight=100 (19.34% of this pool) | effects: magic-defence 3..6
+- of Discipline [discipline-v2] weight=35 (6.77% of this pool) | effects: prayer 1..1; all-defence 1..1
+- of Exile [exile-v2] weight=35 (6.77% of this pool) | effects: run-restore-percent 5..7; magic-defence 2..3
+- of Mists [mists] weight=35 (6.77% of this pool) | effects: magic-defence 5..8; ranged-defence -6..-3
+- of Resolve [resolve] weight=35 (6.77% of this pool) | effects: melee-defence 5..8; prayer -2..-1
+- of the Bastion [bastion] weight=35 (6.77% of this pool) | effects: all-defence 2..4; melee-strength -1..-1
+- of the Dunes [dunes] weight=35 (6.77% of this pool) | effects: ranged-defence 5..8; magic-defence -6..-3
+- of Burden [burden] weight=7 (1.35% of this pool) | effects: run-restore-percent -15..-5
+
+-- suffix | families=magic+melee+ranged (pool weight total 58) --
+- of Leeching [leeching] weight=35 (60.34% of this pool) | effects: lifesteal-bp 50..75; damage-percent -3..-2
+- of Sacrifice [sacrifice] weight=23 (39.66% of this pool) rareFavored | effects: damage-percent 2..4; incoming-damage-percent 2..3
+
+-- suffix | families=magic (pool weight total 205) --
+- of Sorcery [sorcery] weight=100 (48.78% of this pool) | effects: magic-accuracy 2..5
+- of Quiet [quiet-v2] weight=35 (17.07% of this pool) | effects: magic-accuracy 3..5; melee-defence 2..3
+- of Ruin [ruin] weight=35 (17.07% of this pool) | effects: magic-damage 1..1; all-defence -7..-4
+- of Trance [trance] weight=35 (17.07% of this pool) | effects: magic-accuracy 4..8; prayer -2..-1
+
+-- suffix | families=melee (pool weight total 260) --
+- of Precision [precision] weight=100 (38.46% of this pool) | effects: melee-accuracy 2..5
+- of Might [might] weight=60 (23.08% of this pool) | effects: melee-strength 1..2
+- of Fervour [fervour] weight=35 (13.46% of this pool) | effects: melee-strength 2..3; melee-accuracy -6..-3
+- of the Duellist [duellist-v2] weight=35 (13.46% of this pool) | effects: melee-accuracy 5..7
+- of Giants [giants] weight=30 (11.54% of this pool) rareFavored | effects: melee-strength 2..4; all-defence -10..-6
+
+-- suffix | families=ranged (pool weight total 205) --
+- of Marksmanship [marksmanship] weight=100 (48.78% of this pool) | effects: ranged-accuracy 2..6
+- of Pursuit [pursuit-v2] weight=35 (17.07% of this pool) | effects: ranged-strength 1..1; ranged-accuracy 2..3
+- of Reckoning [reckoning] weight=35 (17.07% of this pool) | effects: ranged-strength 2..3; ranged-accuracy -6..-3
+- of the Falcon [falcon-v2] weight=35 (17.07% of this pool) | effects: ranged-accuracy 4..6
+
+=== COMBAT/PROC AFFIXES (data/diablo-combat-affixes.json) ===
+Count: 12
+
+-- prefix | families=armour (pool weight total 42) --
+- Thorned [thorned] weight=35 (83.33% of this pool) power=greater rareFavored | mechanic: kind=thorns, percent=15, cap=2, cooldownTicks=8, | Reflect monster damage
+    * Reflect 15% of damage taken (up to 2) to the monster that hit you.
+    * Non-boss monsters outside instances only.
+    * 8-tick cooldown.
+- Lead-footed [lead-footed] weight=7 (16.67% of this pool) | mechanic: kind=price, chance=25%, cooldownTicks=8, | Your hits can cost run energy
+    * 25% chance to lose run energy when you hit a monster.
+    * Drains up to 12% of a full run bar.
+    * 8-tick cooldown.
+
+-- prefix | families=magic+melee+ranged (pool weight total 62) --
+- Sanctified [sanctified] weight=55 (88.71% of this pool) | mechanic: kind=bane, percent=8, cap=3, | Hit undead harder
+    * +8% hit damage against undead (up to +3).
+- Backfiring [backfiring] weight=7 (11.29% of this pool) | mechanic: kind=price, chance=20%, cooldownTicks=6, | Your hits can cost HP
+    * 20% chance to lose up to 2 HP when you hit a monster.
+    * You keep at least 1 HP.
+    * 6-tick cooldown.
+
+-- prefix | families=magic+melee (pool weight total 38) --
+- Cinder-laced [cinder-laced] weight=38 (100.00% of this pool) power=greater rareFavored | mechanic: kind=burn, chance=16%, damage=4, cooldownTicks=16, | Burn monsters you hit
+    * 16% chance to burn a monster you hit.
+    * Burn deals 4 total damage over time.
+    * 16-tick cooldown.
+
+-- suffix | families=armour+magic (pool weight total 7) --
+- of the Empty Font [of-the-empty-font] weight=7 (100.00% of this pool) power=greater | mechanic: kind=price, chance=25%, cooldownTicks=8, | Your hits can cost Prayer
+    * 25% chance to lose up to 2 Prayer when you hit a monster.
+    * 8-tick cooldown.
+
+-- suffix | families=armour (pool weight total 45) --
+- of the Harvest [of-the-harvest] weight=45 (100.00% of this pool) | mechanic: kind=reap, amount=1, cooldownTicks=12, resource=hitpoints, minimumTargetHp=20, | Kills heal you
+    * Heal 1 HP after killing a monster with 20+ max HP.
+    * 12-tick cooldown.
+
+-- suffix | families=magic+melee+ranged (pool weight total 63) --
+- of Demon Hunting [of-demon-hunting] weight=55 (87.30% of this pool) | mechanic: kind=bane, percent=8, cap=3, | Hit demons harder
+    * +8% hit damage against demons (up to +3).
+- of Hollow Hunger [of-hollow-hunger] weight=8 (12.70% of this pool) power=greater | mechanic: kind=price, chance=100%, cooldownTicks=8, | Monster kills cost Prayer
+    * Lose up to 3 Prayer after killing a monster.
+    * 8-tick cooldown.
+
+-- suffix | families=melee+ranged (pool weight total 68) --
+- of the Last Stroke [of-the-last-stroke] weight=40 (58.82% of this pool) power=greater rareFavored | mechanic: kind=execution, percent=15, cap=4, threshold=25, | Hit wounded monsters harder
+    * +15% hit damage against monsters at 25% HP or less (up to +4).
+- of Rupture [of-rupture] weight=28 (41.18% of this pool) power=exceptional rareFavored | effects: incoming-damage-percent undefined..undefined | mechanic: kind=crushing-blow, chance=7%, percent=4, cap=12, cooldownTicks=12, | Damage based on target HP
+    * 7% chance for extra damage on regular hits against monsters.
+    * Adds 4% of the monster's current HP (max +12 damage).
+    * 12-tick cooldown.
+
+-- suffix | families=ranged (pool weight total 30) --
+- of the Bullseye [of-the-bullseye] weight=30 (100.00% of this pool) power=greater rareFavored | mechanic: kind=critical, chance=12%, percent=30, cap=5, cooldownTicks=8, | Chance for a stronger hit
+    * 12% chance for +30% damage when you hit a monster (up to +5).
+    * 8-tick cooldown.
+
+=== UTILITY AFFIXES (data/diablo-utility-affixes.json) ===
+Count: 20
+
+-- prefix | families=armour (pool weight total 56) --
+- Spellwarded [spellwarded] weight=40 (71.43% of this pool) power=greater rareFavored | effects: magic-damage-taken-percent -4..-3
+- Brittle [brittle-struck] weight=6 (10.71% of this pool) power=greater | mechanic: kind=brittle, chance=12%, percent=15, cap=4, cooldownTicks=12, | Monster hits can hurt more
+    * 12% chance to take 15% more damage when a monster hits you (up to +4).
+    * 12-tick cooldown.
+- Burdensome [burdensome] weight=5 (8.93% of this pool) | effects: run-drain-percent 10..14
+- Frostbitten [frostbitten] weight=5 (8.93% of this pool) | mechanic: kind=bind-resist, percent=-25, | Longer binds and freezes
+    * Monster binds and freezes last 25% longer.
+    * Rounded to the nearest tick.
+
+-- prefix | families=magic+ranged (pool weight total 6) --
+- Misfiring [misfiring] weight=6 (100.00% of this pool) power=greater | mechanic: kind=misfire, chance=8%, | Accurate opening hits may miss
+    * 8% chance to turn an accurate opening hit against a monster into a miss.
+
+-- prefix | families=magic (pool weight total 104) --
+- Glyphbound [glyphbound] weight=65 (62.50% of this pool) | mechanic: kind=preserve-runes, chance=8%, | Chance to save combat runes
+    * 8% chance to cast an offensive spell without spending runes.
+- Enfeebling [enfeebling] weight=39 (37.50% of this pool) power=greater rareFavored | mechanic: kind=weaken, chance=16%, percent=6, cap=4, cooldownTicks=18, | Lower a monster's Attack
+    * 16% chance to lower Attack when you hit a monster.
+    * Lowers Attack to 6% below base (up to 4 levels).
+    * Non-boss monsters outside instances only.
+    * 18-tick cooldown.
+
+-- prefix | families=melee+ranged (pool weight total 45) --
+- Adder-tipped [adder-tipped] weight=45 (100.00% of this pool) | mechanic: kind=poison, chance=16%, cooldownTicks=12, | Poison monsters you hit
+    * 16% chance to poison a monster you hit.
+    * Poison starts at 2 damage.
+    * 12-tick cooldown.
+
+-- prefix | families=melee (pool weight total 22) --
+- Sundering [sundering] weight=22 (100.00% of this pool) power=exceptional rareFavored | effects: incoming-damage-percent undefined..undefined | mechanic: kind=sunder, chance=7%, percent=6, cap=4, cooldownTicks=24, | Lower a monster's Defence
+    * 7% chance to lower Defence when you hit a monster.
+    * Lowers Defence to 6% below base (up to 4 levels).
+    * Non-boss monsters outside instances only.
+    * 24-tick cooldown.
+
+-- suffix | families=armour (pool weight total 170) --
+- of the Long Road [of-the-long-road] weight=60 (35.29% of this pool) | effects: run-drain-percent -8..-6
+- of the Thaw [of-the-thaw] weight=48 (28.24% of this pool) | mechanic: kind=bind-resist, percent=20, | Shorter binds and freezes
+    * Monster binds and freezes last 20% less time.
+    * Rounded to the nearest tick (minimum 1).
+- of the Poultice [of-the-poultice] weight=45 (26.47% of this pool) | mechanic: kind=poison-resist, chance=20%, | Chance to block poison
+    * 20% chance to block poison. Venom bypasses it.
+- of Misfortune [of-misfortune] weight=6 (3.53% of this pool) | effects: rare-find-percent undefined..undefined
+- of Spiritual Decay [of-spiritual-decay] weight=6 (3.53% of this pool) power=greater | effects: prayer-drain-percent 10..15
+- of Fractures [of-fractures] weight=5 (2.94% of this pool) | effects: melee-damage-taken-percent 6..8
+
+-- suffix | families=magic+melee+ranged (pool weight total 24) --
+- of Borrowed Fury [of-borrowed-fury] weight=22 (91.67% of this pool) power=exceptional rareFavored | mechanic: kind=reap, amount=5, cooldownTicks=75, resource=special, minimumTargetHp=80, | Kills restore special energy
+    * A kill with a regular attack restores 5% special energy.
+    * Non-boss monsters with 80+ max HP outside instances.
+    * 75-tick cooldown.
+- of Foul Blood [of-foul-blood] weight=2 (8.33% of this pool) | mechanic: kind=poison, chance=12%, cooldownTicks=20, | Your hits can poison you
+    * 12% chance to poison yourself when you hit a monster.
+    * Poison starts at 2 damage.
+    * 20-tick cooldown.
+
+-- suffix | families=magic (pool weight total 36) --
+- of Rime [of-rime] weight=36 (100.00% of this pool) power=greater rareFavored | mechanic: kind=bind, chance=10%, cooldownTicks=24, | Bind monsters you hit
+    * 10% chance to bind a monster you hit for up to 3 ticks.
+    * Non-boss monsters outside instances only.
+    * 24-tick cooldown.
+
+-- suffix | families=melee (pool weight total 29) --
+- of Repentance [of-repentance] weight=29 (100.00% of this pool) power=greater rareFavored | mechanic: kind=repentance, percent=30, cap=6, cooldownTicks=14, threshold=25, | Hit harder when your HP is low
+    * +30% hit damage against monsters (max +6).
+    * Your HP must be 25% or lower.
+    * 14-tick cooldown.
+
+-- suffix | families=ranged (pool weight total 60) --
+- of Fletchcraft [of-fletchcraft] weight=60 (100.00% of this pool) | mechanic: kind=preserve-ammo, chance=8%, | Chance to save ammunition
+    * 8% chance to save a shot's ammo (ammo slot only).
+
+=== ELEMENTAL AFFIXES (data/diablo-elemental-affixes.json) ===
+Count: 4
+
+-- prefix | families=magic+melee (pool weight total 40) --
+- Ember-etched [ember-etched] weight=40 (100.00% of this pool) | mechanic: kind=elemental-strike, cap=3, | Deal fire damage
+    * Deals fire damage.
+    * Gain 40% of the target's fire weakness as a damage bonus.
+    * Max +16% damage, capped at +3 per target per attack.
+    * Bonus excludes special attacks, bosses, instances and the Wilderness.
+
+-- prefix | families=melee+ranged (pool weight total 40) --
+- Rillbound [rillbound] weight=40 (100.00% of this pool) | mechanic: kind=elemental-strike, cap=3, | Deal water damage
+    * Deals water damage.
+    * Gain 40% of the target's water weakness as a damage bonus.
+    * Max +16% damage, capped at +3 per target per attack.
+    * Bonus excludes special attacks, bosses, instances and the Wilderness.
+
+-- suffix | families=magic+ranged (pool weight total 31) --
+- of Crosswinds [of-crosswinds] weight=31 (100.00% of this pool) power=greater rareFavored | mechanic: kind=elemental-strike, cap=4, | Deal air damage
+    * Deals air damage.
+    * Gain 42% of the target's air weakness as a damage bonus.
+    * Max +21% damage, capped at +4 per target per attack.
+    * Bonus excludes special attacks, bosses, instances and the Wilderness.
+
+-- suffix | families=melee+ranged (pool weight total 31) --
+- of Flint [of-flint] weight=31 (100.00% of this pool) power=greater rareFavored | mechanic: kind=elemental-strike, cap=4, | Deal earth damage
+    * Deals earth damage.
+    * Gain 42% of the target's earth weakness as a damage bonus.
+    * Max +21% damage, capped at +4 per target per attack.
+    * Bonus excludes special attacks, bosses, instances and the Wilderness.
+
+=== FIELDCRAFT AFFIXES (data/diablo-fieldcraft-affixes.json) ===
+Count: 6
+
+-- prefix | families=magic+melee+ranged (pool weight total 8) --
+- Fumbling [fumbling] weight=8 (100.00% of this pool) power=greater | mechanic: kind=field-fumble, chance=10%, | Chance to delay your next attack
+    * 10% chance to delay your next attack by 1 tick.
+    * Normal attacks against non-boss monsters only.
+    * Outside instances and the Wilderness.
+
+-- prefix | families=magic+ranged (pool weight total 7) --
+- Short-sighted [short-sighted] weight=7 (100.00% of this pool) power=greater | mechanic: kind=field-reach, | Shorter attack range
+    * Ranged attacks and spells lose 1 tile of range. Minimum 1 tile.
+    * Normal attacks against non-boss monsters only.
+    * Outside instances and the Wilderness.
+
+-- prefix | families=melee (pool weight total 32) --
+- Bell-ringing [bell-ringing] weight=32 (100.00% of this pool) power=greater | mechanic: kind=field-stagger, chance=12%, cooldownTicks=25, | Delay a monster's next attack
+    * 12% chance per normal melee hit to delay the monster's next attack by 1 tick.
+    * The monster must be targeting you and waiting to attack.
+    * Excludes bosses, instances and the Wilderness.
+    * 25-tick cooldown for both you and the monster.
+
+-- suffix | families=armour (pool weight total 44) --
+- of the Hosidius Hearth [of-the-hosidius-hearth] weight=37 (84.09% of this pool) power=greater | mechanic: kind=field-food, percent=12, cap=2, | More healing from food
+    * Food heals 12% more HP up front, rounded down.
+    * Up to 2 extra HP. The bonus stops at base Hitpoints.
+    * Outside PvP, instances and the Wilderness.
+- of Hollow Teeth [of-hollow-teeth] weight=7 (15.91% of this pool) power=greater | mechanic: kind=field-food, percent=25, cap=2, | Less healing from food
+    * Food heals 25% less HP up front. Round down the loss.
+    * At most 2 HP less per bite. A bite that heals still restores at least 1 HP.
+    * Outside PvP, instances and the Wilderness.
+
+-- suffix | families=magic+ranged (pool weight total 40) --
+- of the Far Watch [of-the-far-watch] weight=40 (100.00% of this pool) power=greater | effects: all-defence undefined..undefined | mechanic: kind=field-reach, | Longer attack range
+    * Ranged attacks and spells reach 1 tile farther, up to 9 tiles.
+    * Normal attacks against non-boss monsters only.
+    * Outside instances and the Wilderness.
+
+=== UNIQUES (base data/diablo-items.json uniques) ===
+Count: 9 (selected by weighted roll within eligible unique pool; natural rolls also tier/progression gated)
+- Vigilguard [vigilguard] weight=75 (15.50% of this file/pool) power=standard families=armour
+    effect: all-defence 13..16
+    effect: melee-strength undefined..undefined
+    effect: incoming-damage-percent undefined..undefined
+    effect: prayer 1..2
+- Pilgrim's Remnant [pilgrims-remnant] weight=72 (14.88% of this file/pool) power=standard families=armour
+    effect: prayer 3..4
+    effect: run-restore-percent 40..46
+    effect: all-accuracy undefined..undefined
+    effect: magic-defence 8..12
+- Dawncleaver [dawncleaver-reforged] weight=65 (13.43% of this file/pool) power=standard families=melee
+    effect: melee-strength 5..6
+    effect: melee-accuracy 8..12
+    effect: prayer 2..3
+    effect: magic-defence -8..-6
+- Stillwater [stillwater] weight=64 (13.22% of this file/pool) power=greater families=magic
+    effect: magic-damage undefined..undefined
+    effect: magic-accuracy 10..14
+    effect: prayer undefined..undefined
+    effect: magic-defence 5..8
+- Hollow Star [hollow-star-reforged] weight=45 (9.30% of this file/pool) power=greater families=magic
+    effect: lifesteal-bp 175..200
+    effect: magic-damage undefined..undefined
+    effect: magic-accuracy 8..12
+    effect: incoming-damage-percent undefined..undefined
+- Glass Arrow [glass-arrow] weight=44 (9.09% of this file/pool) power=greater families=ranged
+    effect: ranged-strength undefined..undefined
+    effect: all-defence -14..-12
+    effect: damage-percent 4..5
+    effect: incoming-damage-percent undefined..undefined
+- K'ril's Headsman [ashen-executioner-reforged] weight=44 (9.09% of this file/pool) power=greater families=melee
+    effect: damage-percent 4..5
+    effect: lifesteal-bp 140..170
+    effect: melee-accuracy 8..12
+    effect: incoming-damage-percent undefined..undefined
+- Viggora's Betrayal [oathbreaker] weight=40 (8.26% of this file/pool) power=greater families=melee
+    effect: damage-percent 5..6
+    effect: prayer undefined..undefined
+    effect: incoming-damage-percent undefined..undefined
+    effect: melee-strength 4..5
+- Wraith Needle [wraith-needle-reforged] weight=35 (7.23% of this file/pool) power=greater families=ranged
+    effect: attack-ticks undefined..undefined
+    effect: lifesteal-bp 150..200
+    effect: run-restore-percent 20..30
+    effect: ranged-defence -8..-6
+
+=== COMBAT UNIQUES (data/diablo-combat-uniques.json) ===
+Count: 10 (selected by weighted roll within eligible unique pool; natural rolls also tier/progression gated)
+- Briarward [briarward] weight=58 (14.08% of this file/pool) power=greater families=armour
+    effect: all-defence 6..8
+    mechanic: kind=thorns, percent=20, cap=3, cooldownTicks=8, | Reflect monster damage
+      * Reflect 20% of damage taken (up to 3) to the monster that hit you.
+      * Non-boss monsters outside instances only.
+      * 8-tick cooldown.
+- The Tithekeeper [the-tithekeeper] weight=56 (13.59% of this file/pool) power=greater families=armour
+    effect: prayer 2..3
+    effect: melee-defence -8..-6
+    mechanic: kind=reap, amount=2, cooldownTicks=18, resource=prayer, minimumTargetHp=45, | Kills restore Prayer
+      * Restore 2 Prayer after killing a monster with 45+ max HP.
+      * 18-tick cooldown.
+- Marshlight [marshlight] weight=50 (12.14% of this file/pool) power=greater families=ranged
+    effect: ranged-accuracy 8..12
+    effect: magic-defence -7..-5
+    mechanic: kind=execution, percent=25, cap=7, threshold=30, | Hit wounded monsters harder
+      * +25% hit damage against monsters at 30% HP or less (up to +7).
+- Cindersong [cindersong] weight=46 (11.17% of this file/pool) power=greater families=magic
+    effect: magic-accuracy 6..9
+    effect: prayer undefined..undefined
+    mechanic: kind=burn, chance=30%, damage=6, cooldownTicks=16, | Burn monsters with spells
+      * 30% chance to burn a monster you hit with magic.
+      * Burn deals 6 total damage over time.
+      * 16-tick cooldown.
+- Viperfall [viperfall] weight=45 (10.92% of this file/pool) power=greater families=ranged
+    effect: ranged-accuracy 6..9
+    effect: melee-damage-taken-percent undefined..undefined
+    mechanic: kind=poison, chance=28%, cooldownTicks=14, | Poison monsters you hit
+      * 28% chance to poison a monster you hit.
+      * Poison starts at 4 damage.
+      * 14-tick cooldown.
+- Varrock Apothecary's Seal [apothecarys-seal] weight=42 (10.19% of this file/pool) power=standard families=armour
+    effect: prayer 1..2
+    effect: melee-defence 2..4
+    mechanic: kind=poison-resist, chance=50%, | Chance to block poison
+      * 50% chance to block poison. Venom bypasses it.
+- Frostglass [frostglass] weight=35 (8.50% of this file/pool) power=greater families=magic
+    effect: magic-damage 1..2
+    effect: ranged-damage-taken-percent undefined..undefined
+    mechanic: kind=bind, chance=20%, cooldownTicks=20, | Bind monsters you hit
+      * 20% chance to bind a monster you hit for up to 4 ticks.
+      * Non-boss monsters outside instances only.
+      * 20-tick cooldown.
+- Lodestar [lodestar] weight=30 (7.28% of this file/pool) power=greater families=armour
+    effect: rare-find-percent undefined..undefined
+    effect: prayer undefined..undefined
+- Granite Heart [granite-heart] weight=26 (6.31% of this file/pool) power=exceptional families=melee
+    effect: crush-accuracy 5..8
+    effect: incoming-damage-percent undefined..undefined
+    mechanic: kind=crushing-blow, chance=12%, percent=6, cap=18, cooldownTicks=14, | Damage based on target HP
+      * 12% chance for extra damage on regular hits against monsters.
+      * Adds 6% of the monster's current HP (max +18 damage).
+      * 14-tick cooldown.
+- Quarrybreaker [quarrybreaker] weight=24 (5.83% of this file/pool) power=exceptional families=melee
+    effect: crush-accuracy 6..9
+    effect: prayer undefined..undefined
+    mechanic: kind=sunder, chance=12%, percent=10, cap=8, cooldownTicks=24, | Lower a monster's Defence
+      * 12% chance to lower Defence when you hit a monster.
+      * Lowers Defence to 10% below base (up to 8 levels).
+      * Non-boss monsters outside instances only.
+      * 24-tick cooldown.
+
+=== ELEMENTAL UNIQUES (data/diablo-elemental-uniques.json) ===
+Count: 3 (selected by weighted roll within eligible unique pool; natural rolls also tier/progression gated)
+- Karuulm Brimstone [brimstone-testament] weight=40 (43.48% of this file/pool) power=greater families=melee
+    effect: prayer undefined..undefined
+    mechanic: kind=elemental-strike, cap=5, | Deal fire damage
+      * Deals fire damage.
+      * Gain 50% of the target's fire weakness as a damage bonus.
+      * Max +25% damage, capped at +5 per target per attack.
+      * Bonus excludes special attacks, bosses, instances and the Wilderness.
+- Ralos' Tempest Needle [tempest-needle] weight=28 (30.43% of this file/pool) power=exceptional families=ranged
+    effect: prayer undefined..undefined
+    mechanic: kind=elemental-strike, cap=6, | Deal air damage
+      * Deals air damage.
+      * Gain 50% of the target's air weakness as a damage bonus.
+      * Max +30% damage, capped at +6 per target per attack.
+      * Bonus excludes special attacks, bosses, instances and the Wilderness.
+- Arceuus Ossuary Keeper [ossuary-keeper] weight=24 (26.09% of this file/pool) power=exceptional families=armour
+    effect: magic-defence -9..-6
+    mechanic: kind=raise-skeleton, chance=16%, | Raise a skeleton on monster kills
+      * 16% chance per kill to raise a melee skeleton.
+      * Lasts up to 8 ticks and swings up to twice.
+      * Max 2 damage per swing.
+      * Normal attacks against non-boss monsters only.
+      * Outside instances and the Wilderness.
+
+=== EXTRA UNIQUES (data/diablo-extra-uniques.json) ===
+Count: 26 (selected by weighted roll within eligible unique pool; natural rolls also tier/progression gated)
+- White Knight's Measure [white-knights-measure-reforged] weight=75 (5.06% of this file/pool) power=standard families=melee
+    effect: melee-accuracy 16..21
+    effect: melee-defence 10..14
+    effect: prayer 2..3
+    effect: magic-defence -10..-8
+- Brimhaven Reaver [brimhaven-reaver] weight=72 (4.86% of this file/pool) power=standard families=melee
+    effect: slash-accuracy 14..18
+    effect: melee-strength 3..4
+    effect: run-restore-percent 30..40
+    effect: melee-defence -8..-6
+- Rantz's Pursuit [rantzs-pursuit-reforged] weight=72 (4.86% of this file/pool) power=standard families=ranged
+    effect: ranged-accuracy 14..18
+    effect: run-restore-percent 35..45
+    effect: ranged-strength 1..2
+    effect: melee-defence -9..-7
+- Dorgesh-Kaan Waylight [dorgesh-kaan-waylight] weight=70 (4.73% of this file/pool) power=standard families=magic
+    effect: magic-accuracy 9..13
+    effect: run-restore-percent 35..45
+    effect: prayer 3..4
+    effect: melee-defence -8..-6
+- Gravebound Verse [gravebound-verse-reforged] weight=70 (4.73% of this file/pool) power=standard families=magic
+    effect: magic-accuracy 18..22
+    effect: prayer 4..5
+    effect: magic-damage 1..2
+    effect: ranged-defence -10..-8
+- Elidinis' Tear [elidinis-tear] weight=69 (4.66% of this file/pool) power=standard families=armour
+    effect: run-restore-percent 24..30
+    effect: prayer 5..6
+    effect: ranged-defence 13..16
+    effect: melee-defence -8..-6
+- Fossil Shore Prowler [fossil-shore-prowler] weight=69 (4.66% of this file/pool) power=standard families=ranged
+    effect: ranged-strength 4..5
+    effect: run-restore-percent 30..40
+    effect: ranged-defence 12..16
+    effect: prayer undefined..undefined
+- Icyene Seal [icyene-seal] weight=68 (4.59% of this file/pool) power=standard families=armour
+    effect: prayer 5..6
+    effect: magic-defence 18..22
+    effect: melee-defence undefined..undefined
+    effect: ranged-defence -5..-4
+    effect: run-restore-percent 10..16
+- Ahrim's Cinders [ahrims-cinders] weight=66 (4.46% of this file/pool) power=standard families=magic
+    effect: magic-damage 2..3
+    effect: ranged-defence 14..18
+    effect: magic-accuracy 8..10
+    effect: prayer undefined..undefined
+- Armadyl's Pinion [armadyls-pinion] weight=65 (4.39% of this file/pool) power=standard families=ranged
+    effect: ranged-accuracy 18..22
+    effect: prayer 4..5
+    effect: ranged-strength 2..3
+    effect: melee-defence -10..-8
+- Scabaras' Barb [scabaras-barb-reforged] weight=61 (4.12% of this file/pool) power=standard families=ranged
+    effect: ranged-strength 5..6
+    effect: ranged-defence 5..8
+    effect: ranged-accuracy 6..10
+    effect: prayer undefined..undefined
+- Verac's Verdict [veracs-verdict] weight=60 (4.05% of this file/pool) power=standard families=melee
+    effect: crush-accuracy 18..22
+    effect: melee-strength 4..5
+    effect: prayer 3..4
+    effect: ranged-defence -10..-8
+- Arceuus Vigil [arceuus-vigil] weight=57 (3.85% of this file/pool) power=standard families=magic
+    effect: magic-accuracy 15..19
+    effect: lifesteal-bp 125..160
+    effect: melee-defence 10..14
+    effect: magic-defence -8..-6
+- Vyre Hunter's Reach [vyre-hunters-reach] weight=57 (3.85% of this file/pool) power=standard families=ranged
+    effect: ranged-accuracy 12..16
+    effect: lifesteal-bp 140..175
+    effect: run-restore-percent 12..20
+    effect: magic-defence -10..-8
+- Dragonkin Scale [dragonkin-scale] weight=55 (3.71% of this file/pool) power=standard families=armour
+    effect: ranged-defence 18..22
+    effect: magic-defence 18..22
+    effect: melee-defence 2..5
+    effect: prayer -4..-3
+- Thorvald's Trial [thorvalds-trial] weight=55 (3.71% of this file/pool) power=standard families=melee
+    effect: melee-strength undefined..undefined
+    effect: melee-defence 8..12
+    effect: lifesteal-bp 75..125
+    effect: magic-defence -12..-10
+- Keris Vow [keris-vow] weight=54 (3.65% of this file/pool) power=standard families=melee
+    effect: stab-accuracy 15..20
+    effect: damage-percent 4..5
+    effect: prayer 1..2
+    effect: incoming-damage-percent undefined..undefined
+- Lunar Prism [lunar-prism-reforged] weight=52 (3.51% of this file/pool) power=standard families=magic
+    effect: magic-damage 3..4
+    effect: magic-defence 14..18
+    effect: magic-accuracy 4..8
+    effect: melee-defence -10..-8
+- Abyssal Tithe [abyssal-tithe-reforged] weight=50 (3.38% of this file/pool) power=greater families=melee
+    effect: lifesteal-bp 175..200
+    effect: melee-strength 4..5
+    effect: melee-defence 8..12
+    effect: prayer undefined..undefined
+    effect: incoming-damage-percent undefined..undefined
+- Justiciar's Vigil [justiciars-vigil] weight=47 (3.17% of this file/pool) power=standard families=armour
+    effect: melee-defence 22..26
+    effect: incoming-damage-percent undefined..undefined
+    effect: all-accuracy -4..-3
+    effect: magic-defence -7..-5
+- Iorwerth's Longshot [iorwerths-longshot] weight=46 (3.11% of this file/pool) power=greater families=ranged
+    effect: damage-percent 5..6
+    effect: ranged-accuracy 10..14
+    effect: ranged-defence 6..9
+    effect: incoming-damage-percent undefined..undefined
+- Chaos Offering [chaos-offering-reforged] weight=43 (2.90% of this file/pool) power=greater families=armour
+    effect: damage-percent undefined..undefined
+    effect: prayer undefined..undefined
+    effect: incoming-damage-percent undefined..undefined
+    effect: all-defence -7..-5
+- Imcando Crucible [imcando-crucible-reforged] weight=42 (2.84% of this file/pool) power=greater families=melee
+    effect: melee-strength 4..5
+    effect: crush-accuracy 15..20
+    effect: damage-percent 4..5
+    effect: magic-defence -10..-8
+    effect: prayer undefined..undefined
+- Tokkul Carapace [tokkul-carapace] weight=40 (2.70% of this file/pool) power=greater families=armour
+    effect: incoming-damage-percent undefined..undefined
+    effect: melee-defence 10..14
+    effect: all-accuracy -5..-4
+    effect: prayer undefined..undefined
+    effect: ranged-defence 6..8
+- Malediction of Senntisten [senntisten-malediction] weight=34 (2.30% of this file/pool) power=greater families=magic
+    effect: magic-damage 3..4
+    effect: damage-percent 3..4
+    effect: magic-accuracy 8..12
+    effect: incoming-damage-percent 2..3
+    effect: prayer undefined..undefined
+- Varlamore Sunstone [varlamore-sunstone-v2] weight=32 (2.16% of this file/pool) power=standard families=armour
+    effect: all-accuracy 9..11
+    effect: prayer 2..3
+    effect: incoming-damage-percent undefined..undefined
+
+=== SIGNATURE UNIQUES (data/diablo-signature-uniques.json) ===
+Count: 9 (selected by weighted roll within eligible unique pool; natural rolls also tier/progression gated)
+- Pitkeeper's Debt [pitkeepers-debt] weight=33 (11.83% of this file/pool) power=greater families=melee
+    mechanic: cooldownTicks=20, | Spends Prayer to block damage
+      * Block 12 damage from monster hits of 12 or more.
+      * 20-tick cooldown.
+- Snowpiercer [snowpiercer] weight=33 (11.83% of this file/pool) power=greater families=ranged
+    mechanic: cooldownTicks=12, | Binds monsters at long range
+      * Ranged hits from 6+ tiles can bind a monster for 3 ticks.
+      * 12-tick cooldown.
+- Eagle's Debt [eagles-debt] weight=32 (11.47% of this file/pool) power=greater families=ranged
+    mechanic: | Retries the second miss
+      * Miss the same monster twice in a row within 12 ticks.
+      * The second shot gets another chance to hit.
+- Furnace Gavel [furnace-gavel] weight=32 (11.47% of this file/pool) power=exceptional families=melee
+    mechanic: | Third hit can strike twice
+      * Land 3 melee hits in a row on one monster, at most 12 ticks apart.
+      * The third hit adds a follow-up for 60% of its damage (max 18).
+      * Non-boss monsters outside instances only.
+- TzHaar Echo [tzhaar-echo] weight=32 (11.47% of this file/pool) power=exceptional families=magic
+    mechanic: cooldownTicks=8, | Prayer buys a second hit
+      * A regular magic hit adds a second hit for 45% damage (max 14).
+      * Non-boss monsters outside instances only.
+      * 8-tick cooldown.
+- Bloodglass [bloodglass] weight=31 (11.11% of this file/pool) power=exceptional families=magic
+    mechanic: | Trade damage for healing
+      * While injured, heal for magic damage dealt to monsters (max 8 HP).
+- Iban's Testament [ibans-testament] weight=30 (10.75% of this file/pool) power=exceptional families=magic
+    mechanic: | Raises low magic hits
+      * Raise a low magic hit on a monster toward half your max hit (max +12 damage).
+- Bloodwake [bloodwake] weight=29 (10.39% of this file/pool) power=exceptional families=melee
+    mechanic: cooldownTicks=12, | Stronger hits with recoil
+      * Regular melee hits on monsters deal 40% more damage (max +18).
+      * 12-tick cooldown.
+- Stormpin [stormpin] weight=27 (9.68% of this file/pool) power=exceptional families=ranged
+    mechanic: | Ricochets to a second monster
+      * In multicombat, hits can bounce to a second monster within 3 tiles.
+      * The bounce deals half the first hit's damage (max 18).
+      * The second monster must be a non-boss outside an instance.
+
+=== EXTRA SETS (data/diablo-extra-sets.json) ===
+Count sets: 13
+- Set: Keldagrim Crossbowmen [keldagrim-crossbowmen] weight=165 (9.56%) power=greater style=ranged
+  piece: Bolt Visor [head] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Riveted Jerkin [body] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Forge Chaps [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Deepforge Shot [weapon] families=ranged weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Rail Buckler [shield] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Foundry Mantle [cape] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Steel Gauge [amulet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Cocker's Guards [hands] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Stirrup Boots [feet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Proofing Seal [ring] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Temple Knight Reliquary [temple-knight-reliquary] weight=165 (9.56%) power=greater style=melee
+  piece: Chapel Helm [head] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Ivory Plate [body] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Silver Cuisses [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Chapel Mace [weapon] families=melee weaponTypes=-
+    effect: crush-accuracy undefined..undefined
+  piece: Abbey Kite [shield] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Sun Mantle [cape] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Votive Bead [amulet] families= weaponTypes=-
+    effect: crush-accuracy undefined..undefined
+  piece: Altar Gauntlets [hands] families= weaponTypes=-
+    effect: crush-accuracy undefined..undefined
+  piece: Pilgrim Boots [feet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Abbey Seal [ring] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Wizards' Tower Arcanists [wizards-tower-arcanists] weight=165 (9.56%) power=greater style=magic
+  piece: Archmage's Hood [head] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Tower Vestment [body] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Apprentice's Hem [legs] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Archmage's Crook [weapon] families=magic weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Binding Grimoire [shield] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Circle Mantle [cape] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Tower Emblem [amulet] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Lecturer's Gloves [hands] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Spire Treads [feet] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Circle Seal [ring] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+- Set: Feldip Trackers [feldip-trackers] weight=145 (8.40%) power=greater style=ranged
+  piece: Chompy Crest [head] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Reedbound Hide [body] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Wader Chaps [legs] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Featherfall [weapon] families=ranged weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Marsh Cloak [cape] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Fletched Talisman [amulet] families= weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Reed Bracers [hands] families= weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Tracker's Band [ring] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Lunar Astral Court [lunar-astral-court] weight=145 (8.40%) power=greater style=magic
+  piece: Crescent Circlet [head] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Moonweave Robe [body] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Astral Skirt [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Waxing Sceptre [weapon] families=magic weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: New Moon Shroud [cape] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Dreamer's Pendant [amulet] families= weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Astral Wraps [hands] families= weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Waking Signet [ring] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+- Set: Sanguinesti Vigil [sanguinesti-vigil] weight=145 (8.40%) power=greater style=melee
+  piece: Bat Visor [head] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Claret Mail [body] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Dusk Cuisses [legs] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Blood Hook [weapon] families=melee weaponTypes=-
+    effect: stab-accuracy undefined..undefined
+  piece: Crimson Cloak [cape] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Ruby Fang [amulet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Claw Gloves [hands] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Vyre Signet [ring] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Kharidian Caravaneers [kharidian-caravaneers] weight=124 (7.18%) power=standard style=ranged
+  piece: Sandveil [head] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Camelhide Jack [body] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Dune Chaps [legs] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Caravan Shot [weapon] families=ranged weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Oasis Treads [feet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Menaphite Sun Court [menaphite-sun-court] weight=124 (7.18%) power=greater style=magic
+  piece: Sun Disc [head] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Gilt Linen [body] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Silk Wrap [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Noon Rod [weapon] families=magic weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Scarab Seal [amulet] families= weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+- Set: Rellekkan Oathguard [rellekkan-oathguard] weight=124 (7.18%) power=greater style=melee
+  piece: Walrus Helm [head] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Sealhide Coat [body] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Keel Greaves [legs] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Oath Axe [weapon] families=melee weaponTypes=-
+    effect: slash-accuracy undefined..undefined
+  piece: Driftwood Rim [shield] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+- Set: Arceuus Ossuary [arceuus-ossuary] weight=112 (6.49%) power=greater style=magic
+  piece: Ivory Cowl [head] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Quiet Shroud [body] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Crypt Skirt [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Bone Grimoire [shield] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Iorwerth Hunt [iorwerth-hunt] weight=112 (6.49%) power=greater style=ranged
+  piece: Thorn Hood [head] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Briar Jerkin [body] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Stag Chaps [legs] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Yew Recurve [weapon] families=ranged weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+- Set: Kandarin Runecasters [kandarin-runecasters] weight=100 (5.79%) power=standard style=magic
+  piece: Ley Cowl [head] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Scribe's Robe [body] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Runed Skirt [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Rune Carver [weapon] families=magic weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Seer's Wraps [hands] families= weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Ley Treads [feet] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+- Set: Shayzien Fletchers [shayzien-fletchers] weight=100 (5.79%) power=standard style=ranged
+  piece: Sergeant's Hood [head] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Watchman's Jerkin [body] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Patrol Chaps [legs] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Barracks Shot [weapon] families=ranged weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Fletcher's Guards [hands] families= weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Marching Boots [feet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+
+=== SIGNATURE SETS (data/diablo-signature-sets.json) ===
+Count sets: 3
+- Set: Fremennik Wayfinders [fremennik-wayfinders] weight=76 (33.33%) power=exceptional style=ranged
+  piece: Wayfinder's Cap [head] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Sealhide Cloak [cape] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Chartstone [neck] families= weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Fjord Recurve [weapon] families= weaponTypes=-
+    effect: ranged-accuracy undefined..undefined
+  piece: Slate Jerkin [body] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Trail Chaps [legs] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Wayfinder's Treads [feet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+- Set: Ourania Circuit [ourania-circuit] weight=76 (33.33%) power=exceptional style=magic
+  piece: Ourania Cowl [head] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Glyph Mantle [cape] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+  piece: Runic Reservoir [neck] families= weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Crosscurrent Rod [weapon] families= weaponTypes=-
+    effect: magic-accuracy undefined..undefined
+  piece: Leyline Top [body] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Prism Skirt [legs] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Conduit Slippers [feet] families= weaponTypes=-
+    effect: ranged-defence undefined..undefined
+- Set: TzHaar Crucible [tzhaar-crucible] weight=76 (33.33%) power=exceptional style=melee
+  piece: Obsidian Visage [head] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Crucible Mantle [cape] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+  piece: Furnace Sigil [neck] families= weaponTypes=-
+    effect: crush-accuracy undefined..undefined
+  piece: Basalt Fang [weapon] families= weaponTypes=-
+    effect: crush-accuracy undefined..undefined
+  piece: Volcanic Cuirass [body] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Ember Greaves [legs] families= weaponTypes=-
+    effect: melee-defence undefined..undefined
+  piece: Crucible Soles [feet] families= weaponTypes=-
+    effect: magic-defence undefined..undefined
+

@@ -148,7 +148,19 @@ function startRepair(player, recipe, object, item, serial) {
       });
       return true;
     } },
-    { at: recipe.ticks, run: () => finish(player, recipe, object, item, serial) },
+
+    { at: recipe.ticks, run: () => {
+      if (!allowed(player, recipe, object, item, serial)) return false;
+      const currentSlot = inventory.getItems().indexOf(item);
+      inventory.setItem(currentSlot, new Core.Item(recipe.outputId, 1));
+      inventory.refreshItems();
+      player.getSkillManager().addExperiences(Core.Skill.SMITHING, recipe.xp);
+      Common.produced(player, Core.Skill.SMITHING, recipe.outputId, 1, recipe.xp, "equipment-repair");
+      Core.api.emitCustomEvent("smithing:success", { player, skill: Core.Skill.SMITHING, itemId: recipe.outputId, item: inventory.getItems()[currentSlot] });
+      Common.itemBox(player, recipe.outputId, recipe.success);
+      return true;
+    } },
+
   ], release);
 }
 
