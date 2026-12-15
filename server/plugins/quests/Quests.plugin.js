@@ -101,6 +101,20 @@ function registerWatchtowerGroundItems(api) {
   api.registerDefinitionSource("ground_items", { name: "watchtower", load: watchtowerGroundItems });
 }
 
+function registerQuestRuntimeService(api) {
+  const QuestRuntime = require("./QuestRuntime");
+  const { createQuestScenes } = require("./QuestScenes");
+  api.onCustomEvent("quest:runtime", (event) => {
+    if (event.services) return;
+    event.services = {
+      registerQuest: (questApi, definition) => QuestRuntime.registerQuest(questApi, definition),
+      createQuestScenes: (questApi, options) => createQuestScenes(questApi, options),
+      questStartMessage: QuestRuntime.questStartMessage,
+      openIndexedBook: QuestRuntime.openIndexedBook,
+    };
+  });
+}
+
 function questsForWorld({ WorldDefinition }) {
   return WorldDefinition.isMembersWorld() ? QUESTS : QUESTS.filter((quest) => F2P_QUESTS.has(quest));
 }
@@ -116,6 +130,7 @@ module.exports = {
   },
   QUESTS,
   register(api) {
+    registerQuestRuntimeService(api);
     registerWatchtowerGroundItems(api);
     require("./Equipment.Quests")(api);
     require("./Shops.Quests")(api);
