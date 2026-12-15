@@ -1578,12 +1578,15 @@ function placeDrops(player, drops, location, placement = {}, area = undefined, l
       : false;
     if (stackable) {
       // A stackable drop merges into the player's own stack on that tile: only a pile the kill made is reported.
+      pluginApi.emitCustomEvent("npc-drops:item", { player, item, drop, location });
       const pile = itemOnGroundManager.registerLocation(player, item, location, area, lifetime);
       if (pile?.getItem?.() === item) placed.push(pile);
       if (pile) landed.push(pile);
     } else {
       for (let i = 0; i < amount; i++) {
-        const pile = itemOnGroundManager.registerLocation(player, new Item(itemId, 1, drop.meta), location, area, lifetime);
+        const single = new Item(itemId, 1, drop.meta);
+        pluginApi.emitCustomEvent("npc-drops:item", { player, item: single, drop, location });
+        const pile = itemOnGroundManager.registerLocation(player, single, location, area, lifetime);
         placed.push(pile);
         if (pile) landed.push(pile);
       }
