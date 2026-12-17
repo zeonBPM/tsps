@@ -467,13 +467,13 @@ test("Barrows: odd rune rolls use the server's per-roll integer rounding", () =>
   assert.equal(chestAtRoll(true, 380).getAmount(id), 2653);
 });
 
-test("Barrows: the Hard diary leaves bolt racks unchanged", () => {
-  const id = core.ItemIdentifiers.BOLT_RACK;
-  assert.equal(chestAtRoll(false, 900).getAmount(id), 252);
-  assert.equal(chestAtRoll(true, 900).getAmount(id), 252);
+test("Barrows: the Hard diary leaves amethyst unchanged", () => {
+  const id = core.ItemIdentifiers.AMETHYST;
+  assert.equal(chestAtRoll(false, 900).getAmount(id), 7);
+  assert.equal(chestAtRoll(true, 900).getAmount(id), 7);
 });
 
-test("Barrows: equipment, clue, coins, keys and racks keep their amounts in mixed rewards", () => {
+test("Barrows: equipment, clue, coins, keys and amethyst keep their amounts in mixed rewards", () => {
   const subject = player();
   const diary = DiaryData.BY_KEY.get("morytania");
   subject.setAttribute(DiaryProgress.TASKS_ATTRIBUTE, {
@@ -501,7 +501,7 @@ test("Barrows: equipment, clue, coins, keys and racks keep their amounts in mixe
   assert.equal(subject.chestEvents, 1);
   const items = core.ItemIdentifiers;
   const expected = [[items.AHRIMS_HOOD, 1], [items.CLUE_SCROLL_ELITE_, 1], [items.COINS, 208],
-    [items.BOLT_RACK, 36], [items.LOOP_HALF_OF_KEY, 1], [items.TOOTH_HALF_OF_KEY, 1],
+    [items.AMETHYST, 1], [items.LOOP_HALF_OF_KEY, 1], [items.TOOTH_HALF_OF_KEY, 1],
     [items.MIND_RUNE, 381], [items.BLOOD_RUNE, 57]];
   assert.deepEqual(subject.collected, expected);
   for (const [id, amount] of expected) assert.equal(subject.getInventory().getAmount(id), amount);
