@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How tsps bots work</title>
+<meta name="claude:search" content="An illustrated explainer of the tsps player SDK and bot system: scripts, plans, triggers, the bots host and what a bot may see. Readers click things on a tile map to see what a script can read, and step through one oak-chopping click from plan to game. Stone brown and yellow, styled after an old-school game client. Also: bot architecture guide, sdk.plan overview.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130e);--ink:light-dark(#211a12,#f1eadd);--dim:light-dark(#65594a,#b9ab95);--line:light-dark(#d6cdbf,#44392c);--stone:#3b3024;--deep:#2a2119;--yel:#ffdd33;--red:light-dark(#b3261e,#ff8a7a);--blue:light-dark(#2b5aa0,#8db8f5);--soft:light-dark(#f0ebe2,#241d15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(32px,5vw,64px) max(16px,calc((100vw - 1200px)/2))}
+h1,h2{font-family:"Jersey 15","Figtree",sans-serif;font-weight:400;line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,52px)}h2{font-size:clamp(32px,4vw,42px)}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em}code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+pre{background:var(--deep);color:#f4ecdd;padding:16px;margin:0;line-height:1.5;font-size:13.5px}
+.dark{background:var(--stone);color:#f6efe2;--dim:#d3c6b0;--line:#66563f;--soft:#2a2119}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:8px 14px;border:2px solid #7c6a50;background:#54452f;color:#fff6e0;cursor:pointer}
+button[aria-pressed=true]{background:var(--yel);color:#211a12;border-color:var(--yel)}
+button:focus-visible,a:focus-visible{outline:3px solid #6fb1ff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Figtree,system-ui,sans-serif}
+.out{background:var(--deep);border:2px solid #7c6a50;padding:16px;margin-top:14px;min-height:250px}
+.out dl{margin:10px 0 0}.out dt{margin-top:10px}.out dd{margin:2px 0 0;color:#d9ccb5}
+.out dd.no{color:#ff9d8e}.out dd.yes{color:#b9e78f}
+nav{display:flex;gap:22px;white-space:nowrap;padding:14px max(16px,calc((100vw - 1200px)/2));border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);font-weight:600;text-underline-offset:4px}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+dl.defs{margin:0;display:grid;gap:14px}dl.defs dt{font-weight:800}dl.defs dd{margin:0;color:var(--dim)}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr) 34px;gap:12px;align-items:center;margin:8px 0}
+.bar i{display:block;height:24px;background:var(--stone)}.bar.hot i{background:light-dark(#d9a900,#ffdd33)}.bar b{font-size:20px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar:not(.hot) i{background:#8a7352}}:root[data-theme=dark] .bar:not(.hot) i{background:#8a7352}
+.dark .bar i{background:#a88d64}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin-bottom:10px;max-width:66ch}
+.small{font-size:14px;color:var(--dim)}
+.tick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:10px 0 6px}
+.tick div{background:var(--soft);padding:12px;font-size:14px}.tick .act{background:var(--yel);color:#211a12}
+@media(max-width:560px){.tick{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="dark">
+<div class="two">
+<div>
+<h1>A bot sees what a player’s client shows, and clicks what a player clicks</h1>
+<p>A bot is an ordinary player with nobody logged in. A <b>script</b> is its brain, the <b>player SDK</b> is its eyes and hands, and a <b>plan</b> decides which bots exist. Anything a player couldn’t know or do stays with the plan.</p>
+<p>Pick something on the map to see what a script gets when it asks.</p>
+<div class="row" id="picks"></div>
+<div class="out" id="out" aria-live="polite"></div>
+</div>
+<svg id="map" viewBox="0 0 400 400" role="img" aria-label="Tile map centred on a bot. A square 15 tiles in each direction marks what its client draws. An oak, an opponent and the bot are inside it; another player and a bank are outside."></svg>
+</div>
+</header>
+<nav class="scroll" aria-label="Sections"><a href="#parts">One click</a><a href="#tick">Ticks</a><a href="#script">Scripts</a><a href="#plan">Plans</a><a href="#reads">Reads</a><a href="#access">Access</a><a href="#use">Using it</a><a href="#gaps">Gaps</a></nav>
+
+<section id="parts">
+<h2>Follow one oak from plan to logs</h2>
+<p>Each part has one job. Step through a <code>gather</code> bot’s first click.</p>
+<div class="scroll"><svg id="flow" viewBox="0 0 1000 300" style="min-width:760px" role="img" aria-label="Flow: plan JSON to sdk.plan to bots host to script to actions and sdk to the input queue to the game, whose state returns to sdk reads."></svg></div>
+<div class="row" style="margin:14px 0"><button id="prev">Previous</button><button id="next">Next step</button></div>
+<div id="step" aria-live="polite" style="min-height:130px"></div>
+</section>
+
+<section id="tick" class="dark">
+<h2>Clicks normally wait for the player’s turn</h2>
+<div class="two">
+<div><h3>Async scripts: <code>run</code> and <code>tasks</code></h3>
+<div class="tick"><div>Between ticks: the script wakes, reads, calls <code>send*</code>. The message is queued.</div><div class="act">Next tick: the player’s turn takes it from the queue, as it would a real client’s.</div><div>A wait such as <code>waitForSettle</code> sees the result and the script continues.</div></div>
+<p>A successful <code>send*</code> only means the click was queued. Waits poll 12 times per tick, so they wake inside the tick they end on. <code>actions.*</code> wraps the click, the wait and the check.</p></div>
+<div><h3>Reactive scripts: <code>tick</code></h3>
+<div class="tick"><div>The world advances and runs its tasks. The bots host is one of them.</div><div class="act">The host calls <code>tick(ctx)</code>. Clicks act at once, through the same input handlers.</div><div>The script can read the result in that same tick. Player turns follow.</div></div>
+<p>PvP needs this to react to a hit. Only a hosted bot gets it. On your own player, the same script’s clicks wait in the queue like anyone’s.</p></div>
+</div>
+</section>
+
+<section id="script">
+<h2>A script plays exactly one player</h2>
+<div class="two">
+<div>
+<p>It’s one plugin file in <code>plugins/bots/bot-scripts/</code>, registered when the SDK emits <code>sdk:collect-scripts</code>. It picks one style:</p>
+<dl class="defs">
+<div><dt><code>tasks</code></dt><dd>A list of <code>{ name, when, run }</code>. Each pass runs the first task whose <code>when</code> holds. Used by <code>gather</code>.</dd></div>
+<div><dt><code>run</code></dt><dd>An async function that plays until it returns. Used by <code>walk_to</code>, <code>slayer</code>, <code>quest</code>.</dd></div>
+<div><dt><code>tick</code></dt><dd>Called once per game tick. Used by <code>pvp_fighter</code>, <code>roam</code>, <code>skilling</code>.</dd></div>
+<div><dt><code>next</code></dt><dd>A director: it picks which other script to play and for how long.</dd></div>
+</dl>
+<p style="margin-top:16px">Every script gets the same <code>ctx</code>: <code>sdk</code>, <code>actions</code>, checked <code>params</code>, <code>log</code>, a <code>state</code> object that survives restarts until logout, and <code>runScript</code> to run another script inside this one.</p>
+</div>
+<div>
+<pre><code>// shortened from GatherScript.plugin.js
+tasks: [
+  { name: "make room",
+    when: ({ sdk }) =&gt;
+      sdk.getInventory().length &gt;= 28,
+    run: dropOrBank },
+  { name: "go to the area",
+    when: tooFarFromArea,
+    run: ({ actions, params }) =&gt;
+      actions.walkTo(params.area.x, params.area.y, 3) },
+  { name: "gather",
+    run: ({ actions, params }) =&gt;
+      actions.gather(params.target, params.option) },
+]</code></pre>
+<h3 style="margin-top:22px">When a script ends on a hosted bot</h3>
+<ul style="padding-left:20px;margin:0">
+<li><b>Throws:</b> it restarts after 5, 15, 30, then 60 seconds.</li>
+<li><b>Finishes:</b> it starts again, unless a trigger brought the bot in. Then the bot logs out.</li>
+<li><b>Replaced by an MCP run:</b> the host holds it, then starts it again when that run ends.</li>
+<li><b>Gets new parameters:</b> it restarts, unless it declares <code>onParams</code> or <code>liveParams</code>.</li>
+</ul>
+</div></div>
+</section>
+
+<section id="plan" class="dark">
+<h2>A plan decides who plays, where and when</h2>
+<div class="two">
+<div>
+<p>A plan is a JSON file of rows: script, count, parameters, place and starting setup. Each run is a separate copy, such as <code>castle-wars_1</code>. Even <code>::bot gather</code> makes an automatic one-row plan, so every bot belongs to a plan and can be stopped through it.</p>
+<h3>Castle Wars, default bots per team</h3>
+<div id="cw"></div>
+<p class="small">30 per team, 60 in all. The counts are plan variables, so you can change them for one run.</p>
+</div>
+<div>
+<h3>What its trigger does each tick</h3>
+<ol class="steps">
+<li>Looks for a real player in either waiting room or in a game.</li>
+<li>Asks “Fill Castle Wars with bots?” once per wait.</li>
+<li>On yes, logs in up to 5 bots per team per tick, filling the least-full role first.</li>
+<li>Stops when each waiting room holds the team’s count, real players included.</li>
+<li>When no real player is left, logs out the bots that aren’t in a game.</li>
+</ol>
+<p>The trigger never says how to play. The bots walk to the portal and join as players do.</p>
+</div></div>
+<table class="stack" style="margin-top:20px"><thead><tr><th>Row option</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>setup</code></td><td>Levels, items, quests or a PvP kit, applied at login on top of the script’s <code>default-&lt;script&gt;</code> plan.</td></tr>
+<tr><td><code>keep</code></td><td>Holds the count. Checked every 8 ticks; a bot that dies or logs out is replaced.</td></tr>
+<tr><td><code>near</code></td><td>Keeps bots in Wilderness map squares around real players and removes them after a minute without any.</td></tr>
+<tr><td><code>persistent</code></td><td>Uses saved accounts that log back in where they left.</td></tr>
+<tr><td><code>players</code></td><td>Runs the script on someone already online. For saved plans, only a one-bot “solo” plan can be run on a player.</td></tr>
+</tbody></table>
+</section>
+
+<section id="reads">
+<h2>53 of 125 guarded reads still come from live server objects</h2>
+<div class="two">
+<div>
+<p>The goal is that live facts come only from packets the server sent that client. <code>ClientView</code> records those packets. <code>READ_SOURCES</code> says where each handle-based read, such as <code>sdk.inventory(h)</code>, comes from today:</p>
+<div id="src"></div>
+<p class="small">“Live server” reads still follow the visibility rules, but the rules are checks in code. A test stops this group from growing.</p>
+</div>
+<div>
+<h3>When a script needs a fact, in order of preference</h3>
+<ol class="steps">
+<li><b>Read it from <code>sdk</code>.</b> Health bars, worn gear, overhead prayers, chat.</li>
+<li><b>Remember what it saw.</b> <code>FreezeMemory</code> and <code>DamageMemory</code> do this for PvP.</li>
+<li><b>Get told by the plan.</b> An ordinary parameter, or the hidden <code>briefing</code>, refreshed every 2 ticks. The briefing has five fields: <code>bots</code>, <code>owner</code>, <code>ownerOnline</code>, <code>ownerAt</code> and <code>instance</code>.</li>
+<li><b>Hear it in game.</b> Chat, clan chat or a trade.</li>
+</ol>
+</div></div>
+</section>
+
+<section id="access" class="dark">
+<h2>The same SDK, with different keys</h2>
+<table class="stack"><thead><tr><th>Who</th><th>Can use</th><th>Can’t use</th></tr></thead><tbody>
+<tr><td>Bot script</td><td><code>sdk</code> and <code>actions</code>, acting on its own player</td><td><code>sdk.plan</code>, <code>sdk.admin</code> and 19 state-changing shortcuts such as <code>resetCombat</code>. They throw.</td></tr>
+<tr><td>Plan and trigger</td><td><code>sdk.plan</code>: log in, set up, log out, change parameters</td><td>Driving a player. Scripts do that.</td></tr>
+<tr><td>Agent MCP code</td><td>Everything a script has, plus <code>sdk.admin</code> on any player</td><td><code>sdk.plan</code> directly. It uses tools such as <code>run_plan</code>.</td></tr>
+<tr><td>Sandboxed code</td><td><code>sdk</code> and <code>actions</code> from its own 64 MB V8 isolate</td><td>The raw player object, <code>logout</code>, Node and the server</td></tr>
+</tbody></table>
+<p style="margin-top:18px">Scripts act on others only through clicks, such as Attack or Trade. Game content isn’t supposed to know about bots either; tests list the few exceptions.</p>
+</section>
+
+<section id="use">
+<h2>Run one, then make your own</h2>
+<div class="two">
+<div>
+<table><thead><tr><th>I want to</th><th>Use</th></tr></thead><tbody>
+<tr><td>Browse and run plans</td><td><code>::bots</code></td></tr>
+<tr><td>Start five gatherers</td><td><code>::bot gather 5</code></td></tr>
+<tr><td>Run a plan now</td><td><code>::bot plan run varrock-oaks now</code></td></tr>
+<tr><td>Stop everything</td><td><code>::bot plan stopall</code></td></tr>
+<tr><td>Run at startup</td><td><code>BOT_PLANS_RUN=castle-wars,varrock-oaks:now</code></td></tr>
+<tr><td>Try code live</td><td>MCP <code>execute_code</code></td></tr>
+<tr><td>See why it stopped</td><td>MCP <code>execution_status</code></td></tr>
+</tbody></table>
+<p class="small" style="margin-top:12px">With <code>BOT_PLANS_RUN</code> unset, five minigame plans start and wait: Castle Wars, Soul Wars, Pest Control, Last Man Standing and Bounty Hunter.</p>
+</div>
+<div>
+<h3>To add a bot</h3>
+<ol class="steps">
+<li>Check whether an existing script with other parameters already does it. <code>gather</code> covers most gathering.</li>
+<li>Try the behaviour with <code>execute_code</code>. No file or restart needed.</li>
+<li>Move it into <code>&lt;Name&gt;Script.plugin.js</code> and declare its parameters.</li>
+<li>Add <code>plans/solo/&lt;script&gt;_solo.json</code> with a category.</li>
+<li>If it needs items or levels, add <code>plans/default/default-&lt;script&gt;.json</code>.</li>
+<li>Rebuild, restart, and test it with <code>run_plan</code>.</li>
+</ol>
+</div></div>
+<h3 style="margin-top:26px">Where to look in the code</h3>
+<table class="stack"><thead><tr><th>File</th><th>Holds</th></tr></thead><tbody id="files"></tbody></table>
+</section>
+
+<section id="gaps" class="dark">
+<h2>Where the code and its description differ</h2>
+<ul style="padding-left:20px;margin:0;max-width:75ch">
+<li style="margin-bottom:10px"><b>High-level reads aren’t packet-based.</b> <code>sdk.getInventory()</code>, <code>getPlayer()</code>, <code>getSkills()</code> and <code>getEquipment()</code> read the live player object. The packet-built versions are the handle reads, such as <code>sdk.inventory(h)</code>. The 125-read count doesn’t include the high-level ones.</li>
+<li style="margin-bottom:10px"><b>The host’s header comment is out of date.</b> <code>Host.Bots.js</code> lists walking and combat support as steps of each bot’s turn. The turn now only applies first-login setup and runs the script.</li>
+<li><b>Some example plan names don’t exist.</b> The docs use <code>woodcutting_solo</code>, but the shipped plan is <code>gather_solo</code>. <code>.env.example</code> shows <code>living-personas:now</code>, which isn’t a shipped plan.</li>
+</ul>
+</section>
+<footer><p class="small">Read from the tsps source at commit <code>c483a2b8d3</code>, 16 December 2026. Nothing was run in game for this page. Full references: <code>server/docs/agents/bot-scripts.md</code>, <code>server/docs/agents/bot-deployment.md</code> and <code>server/plugins/player-sdk/API.md</code>.</p></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const things=[
+ {n:'Own player',x:200,y:200,r:[['sdk.getInventory()','The bag: slot, id, name, count','yes'],['sdk.hitpoints(sdk.self())','Its own hitpoints','yes'],['sdk.resetCombat','Not on sdk. A player can’t do it, so a script can’t','no']]},
+ {n:'Oak',x:120,y:130,r:[['sdk.findNearbyLoc("Oak", { option: "Chop down" })','The object: id, tile, options, distance','yes'],['actions.gather("Oak", "Chop down")','Clicks it, waits, and reports what was gained','yes']]},
+ {n:'Opponent',x:290,y:250,r:[['sdk.healthRatio(h)','The health bar','yes'],['sdk.equipment(h), sdk.overheadPrayers(h)','Worn gear and overhead icon','yes'],['sdk.specialActive(h)','Always false: a client doesn’t show it',''],['sdk.inventory(h)','Throws: a client sees only its own inventory','no']]},
+ {n:'Far player',x:376,y:62,r:[['sdk.playerNamed("Far player")','null, as if they weren’t online. They’re more than 15 tiles away','no'],['params.briefing.ownerAt','Their tile, but only if they’re this bot’s owner and the script takes a briefing','']]},
+ {n:'Distant bank',x:30,y:365,r:[['sdk.objectSites(query)','Where it is, at any distance. The map is knowledge every player has','yes'],['actions.walkTo(x, y)','Plans a route and walks there, opening doors','yes']]},
+ {n:'Is that a bot?',x:290,y:250,r:[['sdk','No read for this. Nothing on a screen says it','no'],['params.briefing.bots','The plan’s list of its bots, for scripts that take a briefing','yes']]}];
+let pick=2;
+const man=(x,y,c,hp)=>`<ellipse cx="${x}" cy="${y+15}" rx="11" ry="4" fill="#0004"/><path d="M${x-8} ${y+14}v-14q8-7 16 0v14z" fill="${c}"/><path d="M${x} ${y-3}q6 0 8 3v14h-8z" fill="#0003"/><circle cx="${x}" cy="${y-8}" r="6.5" fill="#e0ad80"/><path d="M${x-7} ${y-9}q7-11 14 0z" fill="#4a2f18"/>${hp?`<path d="M${x-14} ${y-24}h28v5h-28z" fill="#c22"/><path d="M${x-14} ${y-24}h18v5h-18z" fill="#2fcf3a"/>`:''}`;
+function draw(){
+ let s='<rect width="400" height="400" fill="#33402a"/><rect x="45" y="45" width="310" height="310" fill="#67893f"/><path d="M45 285q90-40 150 10t160-20v36q-90 34-160-4t-150 16z" fill="#5f8fc0"/><path d="M45 285q90-40 150 10t160-20" fill="none" stroke="#b9d6ee" stroke-width="2"/><path d="M222 45q-30 90-8 160t-12 88h20q26-40 14-92t10-156z" fill="#b99a68"/><path d="M196 286h34v38h-34z" fill="#7b5a35"/><path d="M196 295h34M196 305h34M196 315h34" stroke="#4e371e" stroke-width="2"/>';
+ for(let i=0;i<=40;i++)s+=`<path d="M${i*10-5} 0V400M0 ${i*10-5}H400" stroke="#0000001f" stroke-width=".7"/>`;
+ s+='<rect x="45" y="45" width="310" height="310" fill="none" stroke="#ffdd33" stroke-width="3"/><text x="53" y="64" font-size="14" font-weight="800" fill="#fff">On screen: 15 tiles each way</text>';
+ s+='<ellipse cx="120" cy="152" rx="28" ry="8" fill="#0004"/><path d="M114 152l3-28h8l4 28z" fill="#6b4522"/><circle cx="104" cy="118" r="17" fill="#2f6a2a"/><circle cx="136" cy="120" r="17" fill="#28591f"/><circle cx="120" cy="104" r="21" fill="#3d8234"/><circle cx="112" cy="98" r="9" fill="#58a348"/>';
+ s+='<path d="M8 380v-26l22-13 22 13v26z" fill="#a59a86"/><path d="M4 356l26-16 26 16z" fill="#76654c"/><path d="M24 380v-14h12v14z" fill="#3b2c1b"/>';
+ s+=man(200,200,'#3465b0')+man(290,250,'#a52f28',1)+man(376,62,'#6d6659');
+ const t=things[pick];s+=`<circle cx="${t.x}" cy="${t.y}" r="33" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 5"/>`;
+ for(const [x,y,l,a] of [[200,236,'This bot','middle'],[120,174,'Oak','middle'],[290,286,'Opponent','middle'],[396,96,'Far player','end'],[6,396,'Bank','start']])s+=`<text x="${x}" y="${y}" text-anchor="${a}" font-size="14" font-weight="800" fill="#fff" stroke="#1a140c" stroke-width="3.5" paint-order="stroke">${l}</text>`;
+ things.forEach((t,i)=>{if(i<5)s+=`<circle data-i="${i}" cx="${t.x}" cy="${t.y}" r="33" fill="transparent" style="cursor:pointer"/>`});
+ $('map').innerHTML=s;
+ $('picks').innerHTML=things.map((t,i)=>`<button id="pick${i}" data-i="${i}" aria-pressed="${i===pick}">${t.n}</button>`).join('');
+ $('out').innerHTML=`<b>${t.n}</b><dl>`+t.r.map(([c,d,k])=>`<dt><code>${c}</code></dt><dd class="${k}">${d}</dd>`).join('')+'</dl>';
+}
+const choose=e=>{const b=e.target.closest('[data-i]');if(!b)return;pick=+b.dataset.i;draw();if(b.id)$('pick'+pick).focus()};
+$('picks').addEventListener('click',choose);$('map').addEventListener('click',choose);draw();
+
+const box=[[10,20,'Plan','JSON: who, where'],[270,20,'sdk.plan','runs plans'],[530,20,'Bots host','logs in, ticks'],[790,20,'Script','gather'],[790,200,'actions + sdk','clicks and reads'],[530,200,'Input queue','client messages'],[270,200,'Game','rules, plugins'],[10,200,'Client view','what was sent']];
+const arrows=[['M210 60H262','run'],['M470 60H522','deploy'],['M730 60H782','start'],['M890 102V192','gather()'],['M782 240H738','send*'],['M522 240H478','handle'],['M262 240H218','packets'],['M110 282V293H890V290','reads']];
+const lab=[[236,50],[496,50],[756,50],[925,150],[760,230],[500,230],[240,230],[500,284]];
+const steps=[
+['A plan is run','<code>gather_solo</code> has one row: script <code>gather</code>, count 1. <code>sdk.plan</code> makes a copy called <code>gather_solo_1</code>. With no trigger, it acts at once.',[0,1],[0]],
+['The host logs the bot in','It finds a free name and an open tile, then creates a player whose session has no client. On the first turn it applies the setup and skips onboarding.',[1,2],[1]],
+['The script starts','Parameters are checked and defaults filled. The script gets an <code>sdk</code> bound to this one player. Room in the bag, already in the area, so the “gather” task runs.',[2,3],[2]],
+['An action picks the oak','<code>actions.gather</code> finds the best “Oak” match that offers “Chop down”, then calls <code>sdk.sendInteractLoc</code>.',[3,4],[3]],
+['The click becomes a client message','It’s the decoded message a real client would send. It waits in the player’s input queue until their turn.',[4,5],[4]],
+['The game handles it like any player’s','Walking there, level and axe checks, animation stalls and plugin hooks all apply. Nothing here is special to bots.',[5,6],[5]],
+['The script sees the result','The server’s packets are recorded in the client view, and <code>sdk</code> reads show the new logs and xp. Some reads still use live server objects. The action returns <code>{ success, message }</code> and the task loop goes round again.',[6,7,4],[6,7]]];
+let at=0;
+function flow(){
+ const [t,d,bs,as]=steps[at];
+ let s='<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>';
+ arrows.forEach(([p,l],i)=>{const on=as.includes(i);s+=`<path d="${p}" fill="none" stroke="currentColor" stroke-width="${on?4:1.5}" opacity="${on?1:.55}" marker-end="url(#a)"/><text x="${lab[i][0]}" y="${lab[i][1]}" text-anchor="middle" font-size="14" font-weight="${on?800:400}" fill="currentColor">${l}</text>`});
+ box.forEach(([x,y,n,u],i)=>{const on=bs.includes(i);s+=`<rect x="${x}" y="${y}" width="200" height="80" fill="${on?'#ffdd33':'#3b3024'}" stroke="#7c6a50" stroke-width="2"/><text x="${x+100}" y="${y+36}" text-anchor="middle" font-size="20" font-weight="800" fill="${on?'#211a12':'#fff6e0'}">${n}</text><text x="${x+100}" y="${y+59}" text-anchor="middle" font-size="15" fill="${on?'#211a12':'#ddd0ba'}">${u}</text>`});
+ $('flow').innerHTML=s;$('step').innerHTML=`<h3>${t}</h3><p>${d}</p><span class="small">Step ${at+1} of ${steps.length}</span>`;
+ $('prev').disabled=at===0;$('next').textContent=at===steps.length-1?'Start over':'Next step';
+}
+$('prev').onclick=()=>{at=Math.max(0,at-1);flow()};$('next').onclick=()=>{at=(at+1)%steps.length;flow()};flow();
+
+const bars=(id,list,max)=>$(id).innerHTML=list.map(([l,n,h])=>`<div class="bar${h?' hot':''}"><span>${l}</span><i style="width:${n/max*100}%"></i><b>${n}</b></div>`).join('');
+bars('cw',[['Doorman',1],['Guards',5],['Flag runners',6],['Attackers',18]],18);
+bars('src',[['Live server',53,1],['Game rules',31],['Map and wiki',23],['Packets sent',13],['Script’s own',5]],53);
+$('files').innerHTML=[['player-sdk/Sdk.PlayerSdk.js','Reads, single clicks and waits'],['player-sdk/PlayerActions.PlayerSdk.js','Whole actions: walk, bank, gather, fight, trade'],['player-sdk/Reads.PlayerSdk.js','What a script may read, and where each read comes from'],['player-sdk/ScriptRuntime.PlayerSdk.js, Runner.PlayerSdk.js','Starting, restarting, replacing and stopping scripts'],['player-sdk/plan/','The plan engine, triggers and <code>fill-areas</code>'],['bots/Host.Bots.js','Logging bots in and running their turns'],['bots/Control.Bots.js','The one entry point behind <code>::bots</code>, <code>::bot</code>, the panel and the MCP'],['bots/bot-scripts/, bots/plans/','The scripts and the shipped plans']].map(([f,d])=>`<tr><td><code>${f}</code></td><td>${d}</td></tr>`).join('');
+}
+</script>
+</body></html>
