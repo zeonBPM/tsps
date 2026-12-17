@@ -807,7 +807,7 @@ function rollRewards(run, runeBonus, boost = null) {
       else if (roll < 630) add(Items.CHAOS_RUNE, Math.floor(roll * 2 / 9));
       else if (roll < 755) add(Items.DEATH_RUNE, Math.floor(roll / 9));
       else if (roll < 880) add(Items.BLOOD_RUNE, Math.floor(roll / 20));
-      else if (roll < 1005) add(Items.BOLT_RACK, Math.floor(roll / 25));
+      else if (roll < 1005) add(Items.AMETHYST, 1);
       else if (roll < 1008) add(Items.LOOP_HALF_OF_KEY, 1);
       else if (roll < 1011) add(Items.TOOTH_HALF_OF_KEY, 1);
       else add(Items.DRAGON_MED_HELM, 1);
