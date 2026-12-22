@@ -211,6 +211,24 @@ export function processWidgetKeyboardInput(
             return;
         }
 
+        if (chatboxPromptOpen && input.keyEvents.length > 0 && deps.handleChatboxPromptKey) {
+            const mode = deps.getVarManager().getVarcInt(VARC_MESLAYERMODE) | 0;
+            const text = String(deps.getVarManager().getVarcString(359) ?? "");
+            const kept = input.keyEvents.filter((keyEvent) =>
+                !deps.handleChatboxPromptKey!({
+                    mode,
+                    keyTyped: keyEvent.keyTyped,
+                    keyPressed: keyEvent.keyPressed,
+                    text,
+                }),
+            );
+            if (kept.length !== input.keyEvents.length) {
+                input.keyEvents.length = 0;
+                input.keyEvents.push(...kept);
+                if (input.keyEvents.length === 0) return;
+            }
+        }
+
         if (customInterfaceSearchHandled) {
             return;
         }

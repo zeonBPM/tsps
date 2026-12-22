@@ -2,6 +2,7 @@ import { CacheIndex } from "../../../rs/cache/CacheIndex";
 import { CacheSystem } from "../../../rs/cache/CacheSystem";
 import { BitmapFont } from "../../../rs/font/BitmapFont";
 import type { FrameInterpolation } from "../../../rs/model/seq/FrameInterpolation";
+import type { FontLoader } from "../sharedFontLoader";
 import type { WidgetManager } from "../../../widgets/WidgetManager";
 import type { WidgetNode } from "../../../widgets/WidgetNode";
 import { ClipRect } from "../scissor";
@@ -14,6 +15,7 @@ export type ItemSpriteDrawContext = {
     y: number;
     w: number;
     h: number;
+    fontLoader: FontLoader;
     /** The item image without a selected outline, shadow or quantity text. */
     image(): HTMLCanvasElement | undefined;
 };

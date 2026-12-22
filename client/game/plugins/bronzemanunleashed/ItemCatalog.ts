@@ -6,6 +6,33 @@
 import type { Client } from "@runelite/api/Client";
 import type { ObjTypeLoader } from "../../../rs/config/objtype/ObjTypeLoader";
 
+/** RuneLite ItemMapping.ITEM_ENSOULED_*_HEAD: the re-animatable head maps to its tradeable head. */
+const ENSOULED_HEAD_CANONICAL_IDS: Record<number, number> = {
+    13447: 13448,
+    13450: 13451,
+    13453: 13454,
+    13456: 13457,
+    13459: 13460,
+    13462: 13463,
+    13465: 13466,
+    13468: 13469,
+    13471: 13472,
+    13474: 13475,
+    13477: 13478,
+    13480: 13481,
+    13483: 13484,
+    13486: 13487,
+    13489: 13490,
+    13492: 13493,
+    13495: 13496,
+    13498: 13499,
+    13501: 13502,
+    13504: 13505,
+    13507: 13508,
+    13510: 13511,
+    26996: 26997,
+};
+
 /** Upstream ItemUnlockService.MAP_ITEM_NAMES: variants that share one canonical item. */
 const CANONICAL_ITEM_IDS_BY_NAME: Record<string, number> = {
     "Clue scroll (beginner)": 23182,
@@ -77,6 +104,9 @@ export function canonicalizeItemId(itemId: number, client: ItemCatalogClient): n
         } else if (baseType?.noteTemplate !== undefined && baseType.noteTemplate >= 0 && baseType.note && baseType.note > 1) {
             id = baseType.note;
         }
+    }
+    if (Object.prototype.hasOwnProperty.call(ENSOULED_HEAD_CANONICAL_IDS, id)) {
+        return ENSOULED_HEAD_CANONICAL_IDS[id];
     }
     const name = client.getItemDefinition?.(id)?.getName() ?? rawType(client, id)?.name;
     if (name && Object.prototype.hasOwnProperty.call(CANONICAL_ITEM_IDS_BY_NAME, name)) {
