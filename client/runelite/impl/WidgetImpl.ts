@@ -5,7 +5,9 @@ import type { WidgetNode } from "../../widgets/WidgetNode";
 
 /** The widget manager surface the wrapper reads (a test may stub it). */
 export type WidgetSource = Pick<WidgetManager, "getWidgetByUid"> &
-    Partial<Pick<WidgetManager, "getDynamicChildrenByParent" | "getStaticChildrenByParentUid" | "isEffectivelyHidden">>;
+    Partial<Pick<WidgetManager,
+        "getDynamicChildrenByParent" | "getStaticChildrenByParentUid" | "isEffectivelyHidden" |
+        "invalidateWidgetRender" | "invalidateWidget">>;
 
 /**
  * RuneLite's Widget over one of our WidgetNodes. Every getter reads the node live, so a wrapper
@@ -98,6 +100,66 @@ export class WidgetImpl implements Widget {
         if (parentUid < 0) return null;
         const parent = this.manager.getWidgetByUid(parentUid);
         return parent ? new WidgetImpl(this.manager, parent) : null;
+    }
+
+    getChild(index: number): Widget | null {
+        if (!(index >= 0)) return null;
+        const dynamic = this.getDynamicChildren().find((child) => child.getIndex() === index);
+        if (dynamic) return dynamic;
+        return this.getStaticChildren()[index] ?? null;
+    }
+
+    getStaticChildren(): Widget[] {
+        return this.getChildren();
+    }
+
+    getIndex(): number {
+        const childIndex = this.node.childIndex;
+        if (typeof childIndex === "number" && childIndex >= 0) return childIndex | 0;
+        const parent = this.getParent();
+        if (!parent) return 0;
+        const index = parent.getStaticChildren().findIndex((child) => child.getId() === this.getId());
+        return index >= 0 ? index : 0;
+    }
+
+    getBounds(): { x: number; y: number; width: number; height: number } | null {
+        const x = this.node._absX, y = this.node._absY;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        return {
+            x: x as number,
+            y: y as number,
+            width: Math.max(0, this.getWidth()),
+            height: Math.max(0, this.getHeight()),
+        };
+    }
+
+    getOpacity(): number {
+        return ((this.node.transparency ?? this.node.opacity ?? 0) | 0) & 0xff;
+    }
+
+    setOpacity(opacity: number): Widget {
+        const value = Math.max(0, Math.min(255, opacity | 0));
+        this.node.transparency = value;
+        this.node.opacity = value;
+        this.manager.invalidateWidgetRender?.(this.node);
+        return this;
+    }
+
+    setHidden(hidden: boolean): Widget {
+        if (this.node.hidden === hidden && this.node.isHidden === hidden) return this;
+        this.node.hidden = hidden;
+        this.node.isHidden = hidden;
+        if (hidden) this.manager.invalidateWidgetRender?.(this.node);
+        else this.manager.invalidateWidget?.(this.node);
+        return this;
+    }
+
+    setText(text: string): Widget {
+        const value = text ?? "";
+        if ((this.node.text ?? "") === value) return this;
+        this.node.text = value;
+        this.manager.invalidateWidget?.(this.node);
+        return this;
     }
 }
 

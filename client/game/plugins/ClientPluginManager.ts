@@ -366,6 +366,8 @@ export interface ClientPlugin {
     widgetDisplayText?(event: WidgetTextEvent): WidgetDisplayText | undefined;
     /** A menu option is about to be dispatched (RuneLite's MenuOptionClicked); true consumes it. */
     onMenuOptionClicked?(action: MenuActionData): boolean;
+    /** A key is about to reach an open chatbox prompt (VarC MESLAYERMODE); true consumes it. */
+    handleChatboxPromptKey?(event: { mode: number; keyTyped: number; keyPressed: number; text: string }): boolean;
     /** A clientscript finished, nested calls included (RuneLite's ScriptPostFired). */
     onScriptFinished?(scriptId: number): void;
     /** The backpack has applied a local slot swap before its server reply. */
@@ -764,6 +766,10 @@ export class ClientPluginManager {
 
     handleWidgetAction(event: WidgetActionEvent): boolean {
         return this.plugins.some(plugin => plugin.handleWidgetAction?.(event) === true);
+    }
+
+    handleChatboxPromptKey(event: { mode: number; keyTyped: number; keyPressed: number; text: string }): boolean {
+        return this.plugins.some(plugin => plugin.handleChatboxPromptKey?.(event) === true);
     }
 
     handleClientCommand(command: string): boolean {

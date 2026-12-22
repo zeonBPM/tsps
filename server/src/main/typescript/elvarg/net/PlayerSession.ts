@@ -1116,13 +1116,14 @@ export class PlayerSession {
    */
   private hitView(hit: any, onMe: boolean): HitsplatView {
     const own = onMe || (this.player != null && hit.getSource?.() === this.player);
-
+    const bonus = hit.getBonusHitsplat?.(own);
+    const damage = hit.getDamage() - (bonus?.damage ?? 0);
     const set = hit.getSplatType?.(own) ?? null;
-    const max = this.maxHitsplatType(hit, onMe, set);
+    const max = this.maxHitsplatType(hit, onMe, set, damage);
     return {
       type: max ?? set ?? this.hitsplatType(hit.getHitmask(), own),
-      damage: hit.getDamage(),
-
+      damage,
+      ...(bonus ? { type2: bonus.type, damage2: bonus.damage } : {}),
     };
   }
 
@@ -1133,9 +1134,9 @@ export class PlayerSession {
    * max hit form applies instead of the hitmask's.
    */
 
-  private maxHitsplatType(hit: any, onMe: boolean, mine: number | null = null): number | null {
-    if (onMe || this.player == null || hit.getSource?.() !== this.player || hit.isMaxHit?.() !== true) return null;
-    if (hit.getDamage() < this.player.getPacketSender().getVarbit(PlayerSession.MAX_HIT_THRESHOLD_VARBIT)) return null;
+  private maxHitsplatType(hit: any, onMe: boolean, mine: number | null = null, damage = hit.getDamage()): number | null {
+    if (onMe || this.player == null || hit.getSource?.() !== this.player || hit.isMaxHit?.(damage) !== true) return null;
+    if (damage < this.player.getPacketSender().getVarbit(PlayerSession.MAX_HIT_THRESHOLD_VARBIT)) return null;
     if (mine != null) return PlayerSession.MAX_HIT_SPLAT_VARIANTS.get(mine) ?? null;
 
     const mask = hit.getHitmask();

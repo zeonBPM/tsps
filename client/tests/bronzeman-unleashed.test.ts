@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GameState } from "@runelite/api/GameState";
-import { ItemContainerChanged } from "@runelite/api/events";
+import { ChatMessage, ItemContainerChanged, WidgetLoaded } from "@runelite/api/events";
 import { WorldPoint } from "@runelite/api/coords/WorldPoint";
 import { ConfigManager } from "@runelite/client/config/ConfigManager";
 import { BronzemanUnleashedConfig } from "../game/plugins/bronzemanunleashed/BronzemanUnleashedConfig";
@@ -80,9 +80,45 @@ function fakeContainer(items: Array<[number, number]>): any {
     };
 }
 
+function fakeWidget(init: any = {}): any {
+    const node: any = {
+        uid: init.uid ?? 0,
+        parentUid: init.parentUid ?? -1,
+        text: init.text ?? "",
+        itemId: init.itemId ?? -1,
+        itemQuantity: init.itemQuantity ?? 0,
+        opacity: init.opacity ?? 0,
+        childIndex: init.childIndex ?? -1,
+        hidden: !!init.hidden,
+        isHiddenFlag: !!init.hidden,
+        staticChildren: init.children ? [...init.children] : [],
+        dynamicChildren: init.dynamic ? [...init.dynamic] : [],
+    };
+    node.getText = () => node.text;
+    node.getItemId = () => node.itemId;
+    node.getItemQuantity = () => node.itemQuantity;
+    node.isHidden = () => node.isHiddenFlag || node.hidden;
+    node.getStaticChildren = () => node.staticChildren;
+    node.getDynamicChildren = () => node.dynamicChildren;
+    node.getChild = (index: number) =>
+        node.dynamicChildren.find((child: any) => child.getIndex() === index)
+        ?? node.staticChildren[index]
+        ?? null;
+    node.getIndex = () => node.childIndex;
+    node.getBounds = () => init.bounds ?? null;
+    node.getOpacity = () => node.opacity;
+    node.setOpacity = (value: number) => { node.opacity = value; return node; };
+    node.setHidden = (value: boolean) => { node.hidden = value; node.isHiddenFlag = value; return node; };
+    return node;
+}
+
 function makeEnv(accountName: string) {
     const messages: string[] = [];
     const stacks: any[] = [];
+    const widgets = new Map<number, any>();
+    const varbits = new Map<number, number>();
+    const scriptsRun: number[] = [];
+    const configManager = new ConfigManager(undefined);
     const containers = new Map<number, any>([
         [93, fakeContainer([])],
         [94, fakeContainer([])],
@@ -98,9 +134,11 @@ function makeEnv(accountName: string) {
             getInteracting: () => null,
         }),
         getVarpValue: () => 0,
-        getVarbitValue: () => 0,
+        getVarbitValue: (id: number) => varbits.get(id) ?? 0,
         getPlane: () => 0,
         getTickCount: () => tick++,
+        getWidget: (uid: number) => widgets.get(uid | 0) ?? null,
+        runScript: (id: number) => { scriptsRun.push(id); },
         getItemContainer: (id: number) => containers.get(id) ?? null,
         getItemDefinition: (id: number) => ({
             getId: () => id,
@@ -134,10 +172,10 @@ function makeEnv(accountName: string) {
         },
     };
     const makePlugin = () => {
-        const plugin = new BronzemanUnleashedPlugin(osrsClient, client, new ConfigManager(undefined));
+        const plugin = new BronzemanUnleashedPlugin(osrsClient, client, configManager);
         return plugin;
     };
-    return { messages, stacks, containers, client, osrsClient, makePlugin };
+    return { messages, stacks, containers, widgets, varbits, scriptsRun, configManager, client, osrsClient, makePlugin };
 }
 
 // --- Item canonicalisation ---------------------------------------------------------------------
@@ -147,6 +185,8 @@ function makeEnv(accountName: string) {
     assert.equal(canonicalizeItemId(4153, env.osrsClient), 4151, "placeholder maps to base item");
     assert.equal(canonicalizeItemId(9999, env.osrsClient), 10234, "clue scroll maps to canonical clue");
     assert.equal(canonicalizeItemId(8921, env.osrsClient), 8921);
+    assert.equal(canonicalizeItemId(13447, env.osrsClient), 13448, "ensouled head maps to tradeable head");
+    assert.equal(canonicalizeItemId(26996, env.osrsClient), 26997, "newer ensouled head maps to tradeable head");
     assert.equal(isPlaceholderItem(4153, env.osrsClient), true);
     assert.equal(isPlaceholderItem(4151, env.osrsClient), false);
 }
@@ -285,6 +325,7 @@ async function testExistingAccount(): Promise<void> {
     assert.equal(plugin.withdrawRoom(4151), 2);
 
     const bankWidgetParam = (12 << 16) | 3;
+    const tradeAction = { param0: 0, param1: 0, opcode: 45, identifier: 0, itemId: -1, option: "Trade with", target: "Other", screenX: 0, screenY: 0 };
     const withdraw = (option: string, itemId = 4151) => ({
         param0: 0, param1: bankWidgetParam, opcode: 57, identifier: 1, itemId, option, target: "Abyssal whip", screenX: 0, screenY: 0,
     });
@@ -292,13 +333,155 @@ async function testExistingAccount(): Promise<void> {
     env.messages.length = 0;
     assert.equal(plugin.onMenuOptionClicked(withdraw("Withdraw-5")), true, "locked amount blocked");
     assert.ok(env.messages.some((message) => message.includes("only have 2 available")));
-    assert.equal(plugin.onMenuOptionClicked(withdraw("Withdraw-X")), true, "Withdraw-X blocked on locked stack");
+
+    // Withdraw-X opens the amount prompt with a limit, and an Enter over the limit is blocked.
+    env.messages.length = 0;
+    assert.equal(plugin.onMenuOptionClicked(withdraw("Withdraw-X")), false, "Withdraw-X allowed with limited prompt");
+    const promptArgs: any[] = ["Enter amount:", 4151];
+    plugin.onScriptPreFired(108, undefined, undefined, promptArgs);
+    assert.equal(promptArgs[0], "Enter amount (max 2):");
+    assert.equal(plugin.handleChatboxPromptKey({ mode: 7, keyTyped: 84, keyPressed: 13, text: "5" }), true);
+    assert.ok(env.messages.some((message) => message.includes("You can't withdraw 5") && message.includes("only have 2 available")));
+    assert.equal(env.scriptsRun.includes(138), true, "prompt closed after blocked Enter");
+    assert.equal((plugin as any).pendingWithdrawLimit, -1);
+
+    // Nested script VM title rewrite, and an allowed Enter passes through.
+    assert.equal(plugin.onMenuOptionClicked(withdraw("Withdraw-X")), false);
+    const promptVm: any = { stringStack: ["keep", "Enter amount:"], stringStackSize: 2 };
+    plugin.onScriptPreFired(108, promptVm);
+    assert.equal(promptVm.stringStack[1], "Enter amount (max 2):");
+    assert.equal(plugin.handleChatboxPromptKey({ mode: 7, keyTyped: 84, keyPressed: 13, text: "2" }), false, "amount within limit passes");
+
     assert.equal(plugin.onMenuOptionClicked(withdraw("Withdraw-2")), false, "usable amount allowed");
     assert.equal(plugin.onMenuOptionClicked(withdraw("Withdraw-1")), true, "pending withdraw uses up room");
     assert.equal(plugin.withdrawRoom(4151), 0);
 
+    // Bank fade: a fully locked stack is faded; a stack with room is restored.
+    const bankItemsUid = (12 << 16) | 0x0c;
+    const bankItemsWidget = fakeWidget({ uid: bankItemsUid });
+    const lockedChild = fakeWidget({ parentUid: bankItemsUid, itemId: 4151, itemQuantity: 5, opacity: 0 });
+    bankItemsWidget.dynamicChildren.push(lockedChild);
+    env.widgets.set(bankItemsUid, bankItemsWidget);
+    plugin.onScriptFinished(505);
+    assert.equal(lockedChild.getOpacity(), 131, "fully locked bank stack fades");
+    plugin.onItemContainerChanged(new ItemContainerChanged(95, fakeContainer([[4151, 5], [995, 10000]])));
+    plugin.onScriptFinished(283);
+    assert.equal(lockedChild.getOpacity(), 0, "stack with usable room is not faded");
+
+    // GE search results: locked item row is hidden and dimmed; unlocked row stays.
+    plugin.onWidgetLoaded(new WidgetLoaded(465));
+    const scrollUid = (162 << 16) | 0x35;
+    const rowLocked = [fakeWidget({ opacity: 0 }), fakeWidget({ opacity: 0 }), fakeWidget({ itemId: 4151, opacity: 0 })];
+    const rowUnlocked = [fakeWidget({ opacity: 0 }), fakeWidget({ opacity: 0 }), fakeWidget({ itemId: 995, opacity: 0 })];
+    env.widgets.set(scrollUid, fakeWidget({ uid: scrollUid, dynamic: [...rowLocked, ...rowUnlocked] }));
+    plugin.onScriptFinished(751);
+    assert.equal(rowLocked[0].isHidden(), true, "locked GE row title hidden");
+    assert.equal(rowLocked[1].getOpacity(), 120);
+    assert.equal(rowLocked[2].getOpacity(), 120);
+    assert.equal(rowUnlocked[0].isHidden(), false, "unlocked GE row stays visible");
+    assert.equal(rowUnlocked[2].getOpacity(), 0);
+
+    // PvP loot key restriction.
+    plugin.setRule("restrictPlayerVersusPlayerLoot", true);
+    env.messages.length = 0;
+    const lootChestItemsUid = (742 << 16) | 5;
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Take", param1: lootChestItemsUid }), true);
+    assert.ok(env.messages.some((message) => message.includes("loot keys")));
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Withdraw", param1: (742 << 16) | 0x2c }), true);
+    plugin.setRule("restrictPlayerVersusPlayerLoot", false);
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Take", param1: lootChestItemsUid }), false);
+
+    // POH board: each row checks its own name cell; friend's-house continue is blocked.
+    const boardNameUid = (52 << 16) | 9;
+    const namesWidget = fakeWidget({
+        uid: boardNameUid,
+        children: [
+            fakeWidget({ childIndex: 0, text: "Other" }),
+            fakeWidget({ childIndex: 1, text: "Existing Hero" }),
+        ],
+    });
+    const otherButtonUid = (52 << 16) | 20;
+    const selfButtonUid = (52 << 16) | 21;
+    const friendButtonUid = (52 << 16) | 22;
+    env.widgets.set(boardNameUid, namesWidget);
+    env.widgets.set(otherButtonUid, fakeWidget({ uid: otherButtonUid, childIndex: 0, text: "Enter house" }));
+    env.widgets.set(selfButtonUid, fakeWidget({ uid: selfButtonUid, childIndex: 1, text: "Enter house" }));
+    env.widgets.set(friendButtonUid, fakeWidget({ uid: friendButtonUid, text: "Go to a friend's house" }));
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Enter house", target: "", param1: otherButtonUid }), true);
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Enter house", target: "", param1: selfButtonUid }), false);
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Continue", opcode: 30, target: "", param1: friendButtonUid }), true);
+
+    // Bank incinerator lowers the locked starting count after the bank drops.
+    const confirmUid = (12 << 16) | 0x37;
+    env.widgets.set(confirmUid, fakeWidget({ uid: confirmUid, dynamic: [fakeWidget({ itemId: 4151 })] }));
+    assert.equal(plugin.onMenuOptionClicked({ ...tradeAction, option: "Destroy item", opcode: 57, param1: 0 }), false);
+    assert.equal((plugin as any).destroyedItemId, 4151);
+    plugin.onItemContainerChanged(new ItemContainerChanged(95, fakeContainer([[4151, 2], [995, 10000]])));
+    assert.equal(plugin.startingQuantity(4151), 2, "destroyed locked items lower the starting count");
+
     // Non-bank widgets are not blocked.
     assert.equal(plugin.onMenuOptionClicked({ ...withdraw("Withdraw-5"), param1: (465 << 16) | 1 }), false);
+    await plugin.stop();
+}
+
+// --- Collection log, minigames and overlays ----------------------------------------------------
+async function testPortedFeatures(): Promise<void> {
+    const env = makeEnv("Feature Hero");
+    const plugin = env.makePlugin();
+    await plugin.start();
+    plugin.setupAccount("NEW_ACCOUNT");
+
+    // Collection log chat message suppresses the duplicate unlock overlay.
+    plugin.onChatMessage(new ChatMessage(0, "", "New item added to your collection log: Abyssal whip", null));
+    env.messages.length = 0;
+    assert.equal(plugin.tryUnlockItem(4151), true);
+    assert.equal((plugin as any).toastQueue.length, 0, "collection log message suppresses duplicate overlay");
+
+    // Collection log script unlocks an item; the POH host book varbit skips it.
+    plugin.onScriptPreFired(4100, undefined, [2], []);
+    assert.equal(plugin.isItemUnlocked(2), true, "collection log script unlocks item");
+    plugin.setRule("onlyForTradeableItems", false);
+    env.varbits.set(12061, 1);
+    plugin.onScriptPreFired(4100, undefined, [1337], []);
+    assert.equal(plugin.isItemUnlocked(1337), false, "POH host book script does not unlock");
+    env.varbits.delete(12061);
+
+    // Last Man Standing skips unlocks.
+    env.varbits.set(5314, 1);
+    assert.equal(plugin.tryUnlockItem(1337), false, "LMS skips unlocks");
+    env.varbits.delete(5314);
+
+    // Minigame/instance hides the unlock overlay and, when enabled, the unlock chat.
+    (plugin as any).toastQueue.length = 0;
+    (plugin as any).toast = undefined;
+    env.configManager.setConfigValue(BronzemanUnleashedConfig, "hideUnlockChatInMinigames", true);
+    env.varbits.set(5432, 1);
+    env.messages.length = 0;
+    assert.equal(plugin.tryUnlockItem(1337), true);
+    assert.equal((plugin as any).toastQueue.length, 0, "minigame hides unlock overlay");
+    assert.equal(env.messages.some((message) => message.includes("Unlocked item")), false, "minigame hides unlock chat");
+    env.varbits.delete(5432);
+    env.configManager.setConfigValue(BronzemanUnleashedConfig, "hideUnlockChatInMinigames", false);
+
+    // Chatbox icon setting adds and removes the icon in the input widget.
+    const chatInput = fakeWidget({ uid: (162 << 16) | 0x3a, text: "Hello" });
+    (env.osrsClient as any).widgetManager = { getWidgetByUid: (uid: number) => env.widgets.get(uid | 0) ?? null };
+    env.widgets.set((162 << 16) | 0x3a, chatInput);
+    env.configManager.setConfigValue(BronzemanUnleashedConfig, "useBronzemanIconOnNames", true);
+    plugin.onGameTick();
+    assert.equal(chatInput.getText(), "<img=1000>Hello");
+    env.configManager.setConfigValue(BronzemanUnleashedConfig, "useBronzemanIconOnNames", false);
+    plugin.onGameTick();
+    assert.equal(chatInput.getText(), "Hello");
+
+    // Plugin messages get the icon tag when enabled.
+    env.messages.length = 0;
+    env.configManager.setConfigValue(BronzemanUnleashedConfig, "useBronzemanIconOnMessages", true);
+    plugin.setRule("onlyForTradeableItems", true);
+    plugin.onMenuOptionClicked({ param0: 0, param1: 0, opcode: 45, identifier: 0, itemId: -1, option: "Trade with", target: "Other", screenX: 0, screenY: 0 });
+    assert.ok(env.messages.some((message) => message.includes("<img=1000>")));
+    env.configManager.setConfigValue(BronzemanUnleashedConfig, "useBronzemanIconOnMessages", false);
+
     await plugin.stop();
 }
 
@@ -323,6 +506,7 @@ async function testPersistence(): Promise<void> {
 async function main(): Promise<void> {
     await testNewAccount();
     await testExistingAccount();
+    await testPortedFeatures();
     await testPersistence();
     console.log("bronzeman-unleashed: all checks passed");
 }

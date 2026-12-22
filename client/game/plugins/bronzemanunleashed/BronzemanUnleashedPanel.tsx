@@ -24,6 +24,7 @@ const RULES: ReadonlyArray<{ key: keyof GameRules; label: string }> = [
     { key: "preventTradeLockedItems", label: "Prevent trade accept (solo: all trades)" },
     { key: "preventGrandExchangeBuyOffers", label: "Prevent GE buy offers for locked items" },
     { key: "preventPlayerOwnedHouse", label: "Restrict POH access" },
+    { key: "restrictPlayerVersusPlayerLoot", label: "Restrict PvP loot" },
     { key: "restrictFaladorPartyRoomBalloons", label: "Restrict Falador party balloons" },
 ];
 

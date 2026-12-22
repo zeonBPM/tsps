@@ -100,6 +100,7 @@ export class PendingHit {
     private failedAccuracyChecks = 0;
     private handleAfterHitEffects: boolean;
     private experience = true;
+    private readonly derivedDamage: boolean;
 
     /** PendingHitConfig.statusDamage. */
     private statusDamage = false;
@@ -466,8 +467,10 @@ export class PendingHit {
         return this.blockedDamage;
     }
 
-    private prepareHits(hitAmount: number, rollAccuracy: boolean, fixedDamage?: number, bypassProtectionPrayer = false): HitDamage[] {
-
+    private prepareHits(
+        hitAmount: number, rollAccuracy: boolean, fixedDamage?: number, bypassProtectionPrayer = false,
+        origin?: HitDamageOrigin,
+    ): HitDamage[] {
         // Check the hit amounts.
         if (hitAmount > 4) {
             throw new Error(

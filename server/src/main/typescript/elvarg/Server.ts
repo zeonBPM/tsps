@@ -181,11 +181,19 @@ export class Server {
   }
 
   private static installGlobalCrashHandlers() {
+    // Report without letting a closed console pipe re-enter the crash handler.
+    const report = (label: string, value: unknown) => {
+      try {
+        console.error(label, value);
+      } catch (error: any) {
+        if (error?.code !== "EPIPE" && error?.code !== "ERR_STREAM_DESTROYED") throw error;
+      }
+    };
     process.on("uncaughtException", (err) => {
-      console.error("[fatal] uncaughtException", err);
+      report("[fatal] uncaughtException", err);
     });
     process.on("unhandledRejection", (reason) => {
-      console.error("[fatal] unhandledRejection", reason);
+      report("[fatal] unhandledRejection", reason);
     });
   }
 

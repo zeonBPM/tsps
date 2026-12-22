@@ -31,6 +31,10 @@ export function addSpriteOverride(id: number, url: string): void {
     overrides.set(id, entry);
     if (typeof Image === "undefined" || typeof document === "undefined") return;
     const image = new Image();
+    // A cross-origin image taints the canvas, and the widget renderer cannot upload a tainted
+    // canvas to WebGL (it throws a SecurityError and the whole UI stops drawing). Ask for CORS
+    // so packs loaded from raw.githubusercontent.com and the world's sprites stay clean.
+    image.crossOrigin = "anonymous";
     image.onload = () => {
         if (overrides.get(id) !== entry) return;
         const canvas = document.createElement("canvas");

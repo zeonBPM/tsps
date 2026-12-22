@@ -528,7 +528,7 @@ export class ResourcePacksPlugin extends Plugin {
                 .join("/")}`;
             for (const id of ids) {
                 if (id < -200 || SKIPPED_SPRITE_IDS.has(id)) continue;
-                addSpriteOverride(id, url);
+                this.addSpriteOverrideFromUrl(id, url, token);
                 this.appliedSpriteIds.add(id);
                 explicitIds.add(id);
                 explicitUrls.set(id, url);
@@ -551,6 +551,41 @@ export class ResourcePacksPlugin extends Plugin {
                 console.warn("[ResourcePacks] failed to derive glow sprite", error);
             }
         }
+    }
+
+    // Load the PNG here and pass a data URL to the core override loader. A remote image
+    // drawn without CORS taints its canvas, and WebGL then refuses it (SecurityError) and
+    // stops drawing the whole UI. A data URL is same-origin, so this also protects clients
+    // whose sprite override loader does not set crossOrigin.
+    private addSpriteOverrideFromUrl(id: number, url: string, token: number): void {
+        if (typeof fetch !== "function" || typeof FileReader === "undefined") {
+            addSpriteOverride(id, url);
+            return;
+        }
+        fetch(url)
+            .then(async (response) => {
+                if (!response.ok) {
+                    console.warn(
+                        `[ResourcePacks] couldn't load sprite ${id}: ${url} (${response.status})`,
+                    );
+                    return undefined;
+                }
+                const blob = await response.blob();
+                return await new Promise<string | undefined>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () =>
+                        resolve(typeof reader.result === "string" ? reader.result : undefined);
+                    reader.onerror = () => resolve(undefined);
+                    reader.readAsDataURL(blob);
+                });
+            })
+            .then((dataUrl) => {
+                if (!dataUrl || token !== this.loadToken) return;
+                addSpriteOverride(id, dataUrl);
+            })
+            .catch((error) => {
+                console.warn(`[ResourcePacks] couldn't load sprite ${id}: ${url}`, error);
+            });
     }
 
     renderConfigurationPanel(): ReturnType<typeof createElement> {

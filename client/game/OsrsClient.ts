@@ -1908,6 +1908,7 @@ export class OsrsClient {
             // World Switcher's buttons are answered in place of theirs (WorldSwitcher.ts).
             handlePluginWidgetAction: (event) =>
                 this.clientPlugins.handleWidgetAction(event) || this.worldSwitcher?.handleSwitcherAction(event) === true,
+            handleChatboxPromptKey: (event) => this.clientPlugins.handleChatboxPromptKey(event),
             handleTradeWidgetAction: (widget, event, groupId, childId) =>
                 this.handleTradeWidgetAction(widget, event, groupId, childId),
             handleInventorySlotMove: (from, to) => this.handleInventorySlotMove(from, to),

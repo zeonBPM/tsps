@@ -6,15 +6,33 @@
 import { createElement } from "react";
 import type { Client } from "@runelite/api/Client";
 import { GameState } from "@runelite/api/GameState";
-import type { ConfigChanged, GameStateChanged, ItemContainerChanged } from "@runelite/api/events";
-import { BANKMAIN } from "@runelite/api/gameval/InterfaceID";
+import type {
+    ChatMessage,
+    ConfigChanged,
+    GameStateChanged,
+    ItemContainerChanged,
+    WidgetLoaded,
+} from "@runelite/api/events";
+import { CHATBOX, BANKMAIN, GE_OFFERS, POH_BOARD, SHOPMAIN, WILDY_LOOT_CHEST } from "@runelite/api/gameval/InterfaceID";
 import { BANK, INV, WORN } from "@runelite/api/gameval/InventoryID";
-import { BANK_WITHDRAWNOTES, CHATBOX_TRANSPARENCY } from "@runelite/api/gameval/VarbitID";
+import {
+    BANK_WITHDRAWNOTES,
+    CHATBOX_TRANSPARENCY,
+    COLLECTION_POH_HOST_BOOK_OPEN,
+} from "@runelite/api/gameval/VarbitID";
+import type { Widget } from "@runelite/api/widgets/Widget";
 import { ConfigManager } from "@runelite/client/config/ConfigManager";
 import type { ConfigOf } from "@runelite/client/config/ConfigItem";
 import { Plugin, type PluginDescriptor } from "@runelite/client/plugins/Plugin";
 import { CLIENT_TOKEN, inject } from "@runelite/client/plugins/PluginInjector";
 import { ClientImpl } from "@runelite/impl/ClientImpl";
+import { WidgetImpl } from "@runelite/impl/WidgetImpl";
+import {
+    getCustomModIconCanvas,
+    registerLocalModIconRgba,
+} from "../../../common/gamemode/GamemodeContentStore";
+import { deriveRegionsFromTemplates } from "../../../common/instance/InstanceTypes";
+import { ClientState } from "../../ClientState";
 import { FONT_BOLD_12, FONT_PLAIN_11 } from "../../../ui/fonts";
 import { drawTextGL } from "../../../widgets/components/TextRenderer";
 import type { ClientGroundItemStack } from "../../data/ground/GroundItemStore";
@@ -22,9 +40,20 @@ import type { MenuActionData } from "../../../ui/menu/menuEvents";
 import { MenuOpcode } from "../../../ui/menu/MenuState";
 import type { OsrsClient } from "../../OsrsClient";
 import type { WidgetOverlay, WidgetOverlayDrawContext } from "../ClientPluginManager";
+import type { ItemSpriteDrawContext } from "../../../widgets/gl/widgetsGl/glRenderOpts";
+import type { Cs2Vm } from "../../../rs/cs2/Cs2Vm";
+import { ItemIconRenderer } from "../../../ui/item/ItemIconRenderer";
+import { chatHistory } from "../../../rs/cs2/ChatHistory";
+import type { ScriptCallbackEvent } from "../ClientPluginManager";
+import { parseEnteredAmount } from "../../widgets/input/enteredAmount";
 import { BronzemanUnleashedConfig } from "./BronzemanUnleashedConfig";
 import { AUTO_UNLOCKED_ITEM_IDS, EXCLUDED_ITEM_IDS } from "./ExcludedItemIds";
 import { canonicalizeItemId, isPlaceholderItem, isTradeableItem, itemName } from "./ItemCatalog";
+import {
+    BRONZEMAN_CHAT_ICON,
+    BRONZEMAN_CHECKMARK_ICON,
+    BRONZEMAN_PADLOCK_ICON,
+} from "./BronzemanIcons";
 import {
     accountKeyFor,
     createDefaultGameRules,
@@ -75,6 +104,114 @@ const WITHDRAW_X_RESTRICTION =
 
 const WITHDRAW_X = -2;
 const NOT_A_WITHDRAW = -1;
+
+const PVP_LOOT_KEY_RESTRICTION =
+    "You cannot take or bank any items from loot keys due to Bronzeman restrictions.";
+
+// Interface child ids (RuneLite InterfaceID).
+const BANKMAIN_ITEMS_UID = (BANKMAIN << 16) | 0x0c;
+const BANKMAIN_INCINERATOR_CONFIRM_UID = (BANKMAIN << 16) | 0x37;
+const SHOPMAIN_ITEMS_UID = (SHOPMAIN << 16) | 0x10;
+const CHATBOX_MES_LAYER_SCROLLCONTENTS_UID = (CHATBOX << 16) | 0x35;
+const CHATBOX_INPUT_UID = (CHATBOX << 16) | 0x3a;
+const POH_BOARD_NAME_UID = (POH_BOARD << 16) | 0x09;
+const WILDY_LOOT_CHEST_ITEMS_UID = (WILDY_LOOT_CHEST << 16) | 0x05;
+const WILDY_LOOT_CHEST_WITHDRAWBANK_UID = (WILDY_LOOT_CHEST << 16) | 0x2c;
+const WILDY_LOOT_CHEST_WITHDRAWINV_UID = (WILDY_LOOT_CHEST << 16) | 0x25;
+
+// Script ids.
+const OPEN_AMOUNT_PROMPT_SCRIPT_ID = 108;
+const CHATBOX_INPUT_CLOSE_SCRIPT_ID = 138;
+const BUILD_CHATBOX_SCRIPT_ID = 216;
+const BANKMAIN_SEARCH_REFRESH_SCRIPT_ID = 283;
+const BANKMAIN_FINISHBUILDING_SCRIPT_ID = 505;
+const GE_SEARCH_BUILD_SCRIPT_ID = 751;
+const COLLECTION_LOG_SCRIPT_ID = 4100;
+
+const VARC_MESLAYERMODE = 5;
+const VARC_MESLAYERINPUT = 359;
+const AMOUNT_PROMPT_MODE = 7;
+const AMOUNT_PROMPT_TITLE = "Enter amount:";
+const LOCKED_OPACITY = 131;
+const CHECKMARK_SIZE = 8;
+const COLLECTION_LOG_EXPIRY_TICKS = 12;
+const CHAT_ICON_FRAME = 1000;
+const PADLOCK_ICON_FRAME = 1002;
+const CHECKMARK_ICON_FRAME = 1003;
+const ITEM_ICON_FRAME_BASE = 10000;
+
+// Minigame / instance detection (upstream MinigameService).
+const LAST_MAN_STANDING_VARBIT = 5314;
+const COX_RAID_VARBIT = 5432;
+const TOB_VARBIT = 6440;
+const BARBARIAN_ASSAULT_VARBIT = 3923;
+const INFERNO_REGION = 9043;
+const GAUNTLET_REGIONS = new Set([7512, 7768]);
+const TOA_REGIONS = new Set([
+    13454, 14160, 15698, 15700, 14162, 14164, 15186, 15188, 14674, 14676, 15184, 15696, 14672,
+]);
+const FIGHT_CAVES_REGIONS = new Set([9294, 9295, 9296, 9550, 9551, 9552, 9806, 9807, 9808]);
+
+const CHAT_MESSAGE_TYPES_WITH_SENDER_ICON = new Set([1, 2, 3, 7, 9, 41, 90, 91]);
+
+let iconsRegistered = false;
+function ensureBronzemanIconsRegistered(): void {
+    if (iconsRegistered) return;
+    iconsRegistered = true;
+    registerLocalModIconRgba(
+        CHAT_ICON_FRAME,
+        BRONZEMAN_CHAT_ICON.width,
+        BRONZEMAN_CHAT_ICON.height,
+        BRONZEMAN_CHAT_ICON.rgba,
+    );
+    registerLocalModIconRgba(
+        PADLOCK_ICON_FRAME,
+        BRONZEMAN_PADLOCK_ICON.width,
+        BRONZEMAN_PADLOCK_ICON.height,
+        BRONZEMAN_PADLOCK_ICON.rgba,
+    );
+    registerLocalModIconRgba(
+        CHECKMARK_ICON_FRAME,
+        BRONZEMAN_CHECKMARK_ICON.width,
+        BRONZEMAN_CHECKMARK_ICON.height,
+        BRONZEMAN_CHECKMARK_ICON.rgba,
+    );
+}
+
+/** Upstream TextUtils.sanitizeItemName. */
+function sanitizeItemNameKey(name: string | null | undefined): string {
+    if (!name) return "";
+    return sanitizeMenuText(name)
+        .replace(/\s*\(Members\)$/i, "")
+        .trim()
+        .toLowerCase();
+}
+
+/** Upstream TextUtils.sanitizePlayerName. */
+function sanitizePlayerName(name: string | null | undefined): string {
+    return sanitizeMenuText(name ?? "")
+        .replace(/\s*\(level-\d+\)$/i, "")
+        .trim()
+        .toLowerCase();
+}
+
+/** Upstream TextUtils.formatStackSize (compact K/M). */
+function compactStackSize(amount: number): string {
+    const value = Math.max(0, Math.trunc(amount));
+    if (value < 100_000) return String(value);
+    if (value < 10_000_000) return `${Math.trunc(value / 1_000)}K`;
+    return `${Math.trunc(value / 1_000_000)}M`;
+}
+
+function bytesToBase64(bytes: Uint8ClampedArray): string {
+    if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+}
 
 function withdrawRequested(menuOption: string | null | undefined, bankQuantity: number): number {
     if (!menuOption) return NOT_A_WITHDRAW;
@@ -152,14 +289,39 @@ export class BronzemanUnleashedPlugin extends Plugin {
     private readonly toastQueue: Array<{ itemId: number; name: string; droppedBy?: string }> = [];
     private toast?: UnlockToast;
 
+    // Collection log overlay suppression and lock/withdraw state.
+    private readonly recentCollectionLogUnlocks = new Map<string, { name: string; tick: number }>();
+    private pendingWithdrawLimit = -1;
+    private pendingWithdrawLimitItem = -1;
+    private destroyedItemId = -1;
+    private shopOpen = false;
+    private geOffersOpen = false;
+    private hasFadedBankItems = false;
+    private detachWidgetClosed?: () => void;
+    private detachChatHistory?: () => void;
+    private readonly itemIconFrames = new Map<number, number>();
+    private fallbackItemIconRenderer?: ItemIconRenderer;
+
     readonly widgetOverlay: WidgetOverlay = {
         signature: () => this.overlaySignature(),
         draw: (context) => this.drawOverlay(context),
         drawBelowWidgets: true,
     };
 
+    readonly shopOverlay: WidgetOverlay = {
+        signature: () => this.shopOverlaySignature(),
+        draw: (context) => this.drawShopOverlay(context),
+    };
+
+    readonly bankOverlay: WidgetOverlay = {
+        signature: () => this.bankOverlaySignature(),
+        draw: () => [],
+        drawItemSprite: (context) => this.drawBankItemOverlay(context),
+    };
+
     constructor(osrsClient?: OsrsClient, client?: Client, configManager?: ConfigManager) {
         super();
+        ensureBronzemanIconsRegistered();
         this.osrsClient = osrsClient ?? inject<OsrsClient>(CLIENT_TOKEN);
         this.client = client ?? new ClientImpl(this.osrsClient);
         this.configManager = configManager ?? inject(ConfigManager);
@@ -167,19 +329,71 @@ export class BronzemanUnleashedPlugin extends Plugin {
     }
 
     protected override async startUp(): Promise<void> {
+        this.attachClientListeners();
         this.loadForCurrentPlayer(false);
+        this.manageChatboxIcon(false);
     }
 
     protected override async shutDown(): Promise<void> {
+        this.manageChatboxIcon(true);
+        this.detachChatHistory?.();
+        this.detachChatHistory = undefined;
+        this.detachWidgetClosed?.();
+        this.detachWidgetClosed = undefined;
+        this.resetBankFade();
         this.toastQueue.length = 0;
         this.toast = undefined;
         this.pendingWithdraws.clear();
         this.bankQuantities.clear();
         this.bankSeenSinceOpen = false;
+        this.recentCollectionLogUnlocks.clear();
+        this.pendingWithdrawLimit = -1;
+        this.pendingWithdrawLimitItem = -1;
+        this.destroyedItemId = -1;
+        this.shopOpen = false;
+        this.geOffersOpen = false;
         this.loadedForAccountKey = "";
         this.accountKey = "";
         this.data = undefined;
         this.notify();
+    }
+
+    private attachClientListeners(): void {
+        const wm = this.osrsClient.widgetManager;
+        if (wm?.interfaceClosedListeners && !this.detachWidgetClosed) {
+            const listener = (groupId: number) => this.onWidgetGroupClosed(groupId);
+            wm.interfaceClosedListeners.add(listener);
+            this.detachWidgetClosed = () => wm.interfaceClosedListeners.delete(listener);
+        }
+        if (!this.detachChatHistory) {
+            const listener = (message: { type: number; from: string }) => {
+                if (!this.data || !this.config.useBronzemanIconOnNames()) return;
+                if (!CHAT_MESSAGE_TYPES_WITH_SENDER_ICON.has(message.type | 0)) return;
+                const self = sanitizePlayerName(this.getAccountName());
+                if (!self || sanitizePlayerName(message.from) !== self) return;
+                const tag = `<img=${CHAT_ICON_FRAME}>`;
+                if (!message.from.startsWith(tag)) message.from = `${tag}${message.from}`;
+            };
+            chatHistory.beforeInsertListeners.add(listener);
+            this.detachChatHistory = () => chatHistory.beforeInsertListeners.delete(listener);
+        }
+    }
+
+    private onWidgetGroupClosed(groupId: number): void {
+        if (groupId === SHOPMAIN) this.shopOpen = false;
+        if (groupId === GE_OFFERS) this.geOffersOpen = false;
+        if (groupId === BANKMAIN) {
+            this.bankSeenSinceOpen = false;
+            this.destroyedItemId = -1;
+            this.pendingWithdraws.clear();
+            this.clearPendingWithdrawLimit();
+            this.resetBankFade();
+        }
+    }
+
+    private clearPendingWithdrawLimit(): void {
+        this.pendingWithdrawLimit = -1;
+        this.pendingWithdrawLimitItem = -1;
     }
 
     renderConfigurationPanel(): ReturnType<typeof createElement> {
@@ -269,6 +483,9 @@ export class BronzemanUnleashedPlugin extends Plugin {
         this.bankQuantities.clear();
         this.bankSeenSinceOpen = false;
         this.pendingWithdraws.clear();
+        this.clearPendingWithdrawLimit();
+        this.destroyedItemId = -1;
+        this.recentCollectionLogUnlocks.clear();
         this.notify();
         if (startMode === "NEW_ACCOUNT") {
             this.sendHighlightedMessage("Bronzeman is active! ", "Every item you get from now on counts.");
@@ -291,6 +508,11 @@ export class BronzemanUnleashedPlugin extends Plugin {
         this.bankQuantities.clear();
         this.bankSeenSinceOpen = false;
         this.pendingWithdraws.clear();
+        this.clearPendingWithdrawLimit();
+        this.destroyedItemId = -1;
+        this.recentCollectionLogUnlocks.clear();
+        this.resetBankFade();
+        this.manageChatboxIcon(false);
         this.notify();
         return true;
     }
@@ -315,6 +537,8 @@ export class BronzemanUnleashedPlugin extends Plugin {
      */
     tryUnlockItem(initialItemId: number, droppedByNPCId?: number): boolean {
         if (!this.data || initialItemId <= 1 || !this.canUnlock()) return false;
+        // Upstream disables unlocks while in Last Man Standing.
+        if (this.isPlayingLastManStanding()) return false;
         if (EXCLUDED_ITEM_IDS.has(initialItemId)) return false;
         if (isPlaceholderItem(initialItemId, this.osrsClient)) return false;
 
@@ -368,8 +592,12 @@ export class BronzemanUnleashedPlugin extends Plugin {
         saveAccountData(this.getAccountName(), this.data);
         this.notify();
         if (this.config.showItemUnlocksInChat()) {
+            const iconTag = this.itemIconTag(itemId);
+            const iconPart = iconTag
+                ? `${colorOpen(this.config.chatHighlightColor())}${iconTag} `
+                : "";
             const message =
-                `${colorOpen(this.config.chatItemNameColor())}${existing.name}` +
+                `${iconPart}${colorOpen(this.config.chatItemNameColor())}${existing.name}` +
                 `${colorOpen(this.config.chatRestrictionColor())} has been removed from unlocked items.`;
             this.addChatMessage(message);
         }
@@ -385,8 +613,15 @@ export class BronzemanUnleashedPlugin extends Plugin {
     }
 
     private announceUnlock(item: UnlockedItem): void {
-        const showChat = this.config.showItemUnlocksInChat();
-        const showOverlay = this.config.showUnlockOverlay();
+        const suppressOverlay = this.tryConsumeCollectionLogOverlay(item.name);
+        const inMinigame =
+            (this.config.hideUnlockOverlayInMinigames() || this.config.hideUnlockChatInMinigames()) &&
+            this.isInMinigameOrInstance();
+        const showChat = this.config.showItemUnlocksInChat() &&
+            !(inMinigame && this.config.hideUnlockChatInMinigames());
+        const showOverlay = this.config.showUnlockOverlay() &&
+            !suppressOverlay &&
+            !(inMinigame && this.config.hideUnlockOverlayInMinigames());
         if (!showChat && !showOverlay) return;
 
         let droppedBy: string | undefined;
@@ -397,6 +632,8 @@ export class BronzemanUnleashedPlugin extends Plugin {
         if (showChat) {
             const base = this.chatBaseColor();
             let message = `${colorOpen(base)}Unlocked item `;
+            const iconTag = this.itemIconTag(item.id);
+            if (iconTag) message += `${colorOpen(this.config.chatHighlightColor())}${iconTag} `;
             message += this.colored(this.config.chatItemNameColor(), item.name);
             if (item.manual) {
                 const note = item.note ? `: ${item.note}` : "";
@@ -427,7 +664,11 @@ export class BronzemanUnleashedPlugin extends Plugin {
     }
 
     private addChatMessage(message: string): void {
-        this.osrsClient.addGameMessage(message);
+        let text = message;
+        if (this.config.useBronzemanIconOnMessages()) {
+            text = `${colorOpen(this.chatBaseColor())}<img=${CHAT_ICON_FRAME}> ${text}`;
+        }
+        this.osrsClient.addGameMessage(text);
     }
 
     private sendRestrictionMessage(text: string): void {
@@ -441,12 +682,159 @@ export class BronzemanUnleashedPlugin extends Plugin {
     }
 
     private sendItemRestrictionMessage(itemId: number, before: string, after: string): void {
-        const name = itemName(canonicalizeItemId(itemId, this.osrsClient), this.osrsClient);
+        const canonical = canonicalizeItemId(itemId, this.osrsClient);
+        const name = itemName(canonical, this.osrsClient);
         const base = colorOpen(this.chatBaseColor());
         const restriction = colorOpen(this.config.chatRestrictionColor());
+        const iconTag = this.itemIconTag(canonical);
+        const iconPart = iconTag
+            ? `${colorOpen(this.config.chatHighlightColor())}${iconTag} ${base}`
+            : "";
         this.addChatMessage(
-            `${restriction}${before}${base}${this.colored(this.config.chatItemNameColor(), name)}${restriction}${after}`,
+            `${restriction}${before}${iconPart}${this.colored(this.config.chatItemNameColor(), name)}${restriction}${after}`,
         );
+    }
+
+    // ----- Minigame / collection log / chat icons ---------------------------------------
+
+    private isPlayingLastManStanding(): boolean {
+        return this.client.getVarbitValue(LAST_MAN_STANDING_VARBIT) === 1;
+    }
+
+    /** Upstream MinigameService.isInMinigameOrInstance. */
+    private isInMinigameOrInstance(): boolean {
+        if (this.isPlayingLastManStanding()) return true;
+        if (this.client.getVarbitValue(COX_RAID_VARBIT) > 0) return true;
+        if (this.client.getVarbitValue(TOB_VARBIT) > 0) return true;
+        if (this.client.getVarbitValue(BARBARIAN_ASSAULT_VARBIT) > 0) return true;
+        const regions = new Set<number>();
+        try {
+            if (ClientState.inInstance && ClientState.instanceTemplateChunks) {
+                for (const region of deriveRegionsFromTemplates(ClientState.instanceTemplateChunks)) {
+                    regions.add(region | 0);
+                }
+            }
+        } catch {}
+        const location = this.client.getLocalPlayer()?.getWorldLocation();
+        if (location) {
+            regions.add(((location.getX() >> 6) << 8) | (location.getY() >> 6));
+        }
+        for (const region of regions) {
+            if (
+                region === INFERNO_REGION ||
+                GAUNTLET_REGIONS.has(region) ||
+                TOA_REGIONS.has(region) ||
+                FIGHT_CAVES_REGIONS.has(region)
+            ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    onChatMessage(event: ChatMessage): void {
+        const type = event.getType() | 0;
+        if (type !== 0 && type !== 105) return;
+        const match = /New item added to your collection log: (.+)/.exec(event.getMessage() ?? "");
+        if (!match) return;
+        const rawName = match[1].trim();
+        const key = sanitizeItemNameKey(rawName);
+        if (!key) return;
+        this.recentCollectionLogUnlocks.set(key, { name: rawName, tick: this.client.getTickCount() });
+    }
+
+    private tryConsumeCollectionLogOverlay(itemName: string): boolean {
+        const key = sanitizeItemNameKey(itemName);
+        if (!key) return false;
+        return this.recentCollectionLogUnlocks.delete(key);
+    }
+
+    private expireCollectionLogUnlocks(): void {
+        if (this.recentCollectionLogUnlocks.size === 0) return;
+        const tick = this.client.getTickCount();
+        for (const [key, entry] of [...this.recentCollectionLogUnlocks]) {
+            if (tick - entry.tick > COLLECTION_LOG_EXPIRY_TICKS) this.recentCollectionLogUnlocks.delete(key);
+        }
+    }
+
+    private getItemIconCanvas(itemId: number): HTMLCanvasElement | undefined {
+        try {
+            const rendererHost = (this.osrsClient as unknown as { renderer?: any }).renderer;
+            const existing = rendererHost?.itemIconRenderer;
+            if (existing?.renderToCanvas) {
+                return existing.renderToCanvas(itemId, 1, { outline: 1, shadow: 0, quantityMode: 0 });
+            }
+            const osrs: any = this.osrsClient;
+            if (osrs.objTypeLoader && osrs.modelLoader && osrs.textureLoader) {
+                if (!this.fallbackItemIconRenderer) {
+                    this.fallbackItemIconRenderer = new ItemIconRenderer(
+                        osrs.objTypeLoader,
+                        osrs.modelLoader,
+                        osrs.textureLoader,
+                        osrs.cacheSystem,
+                    );
+                }
+                return this.fallbackItemIconRenderer.renderToCanvas(
+                    itemId,
+                    1,
+                    { outline: 1, shadow: 0, quantityMode: 0 },
+                );
+            }
+        } catch {}
+        return undefined;
+    }
+
+    private resizeIconRgba(canvas: HTMLCanvasElement, width: number, height: number): Uint8ClampedArray | undefined {
+        if (typeof document === "undefined") return undefined;
+        try {
+            const out = document.createElement("canvas");
+            out.width = width;
+            out.height = height;
+            const ctx = out.getContext("2d") as CanvasRenderingContext2D | null;
+            if (!ctx) return undefined;
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(canvas, 0, 0, width, height);
+            return ctx.getImageData(0, 0, width, height).data;
+        } catch {
+            return undefined;
+        }
+    }
+
+    private registerItemIconFrame(itemId: number): number | undefined {
+        const cached = this.itemIconFrames.get(itemId);
+        if (cached !== undefined) return cached;
+        const canvas = this.getItemIconCanvas(itemId);
+        if (!canvas) return undefined;
+        const rgba = this.resizeIconRgba(canvas, 14, 14);
+        if (!rgba) return undefined;
+        const frame = ITEM_ICON_FRAME_BASE + (itemId & 0xffff);
+        if (!registerLocalModIconRgba(frame, 14, 14, bytesToBase64(rgba))) return undefined;
+        this.itemIconFrames.set(itemId, frame);
+        return frame;
+    }
+
+    private itemIconTag(itemId: number): string {
+        if (!this.config.useItemIconsInChat()) return "";
+        const canonical = canonicalizeItemId(itemId, this.osrsClient);
+        const frame = this.registerItemIconFrame(canonical);
+        return frame === undefined ? "" : `<img=${frame}>`;
+    }
+
+    private manageChatboxIcon(isShuttingDown: boolean): void {
+        const wm: any = (this.osrsClient as any).widgetManager;
+        const node = wm?.getWidgetByUid?.(CHATBOX_INPUT_UID);
+        if (!node) return;
+        const tag = `<img=${CHAT_ICON_FRAME}>`;
+        const current = String(node.text ?? "");
+        const stripped = current.split(tag).join("");
+        const shouldShow = !isShuttingDown && !!this.data && this.config.useBronzemanIconOnNames();
+        const next = shouldShow ? tag + stripped : stripped;
+        if (next === current) return;
+        node.text = next;
+        try {
+            wm.invalidateWidget?.(node);
+            wm.invalidateWidgetRender?.(node);
+        } catch {}
     }
 
     // ----- Login / loading ----------------------------------------------------------------
@@ -463,6 +851,9 @@ export class BronzemanUnleashedPlugin extends Plugin {
         this.bankQuantities.clear();
         this.bankSeenSinceOpen = false;
         this.pendingWithdraws.clear();
+        this.clearPendingWithdrawLimit();
+        this.destroyedItemId = -1;
+        this.recentCollectionLogUnlocks.clear();
         if (loaded) {
             if (announce || this.lastLoadedKey !== key) {
                 this.lastLoadedKey = key;
@@ -482,6 +873,15 @@ export class BronzemanUnleashedPlugin extends Plugin {
             this.bankQuantities.clear();
             this.bankSeenSinceOpen = false;
             this.pendingWithdraws.clear();
+            this.clearPendingWithdrawLimit();
+            this.destroyedItemId = -1;
+            if (state === GameState.LOGIN_SCREEN) {
+                this.recentCollectionLogUnlocks.clear();
+                this.shopOpen = false;
+                this.geOffersOpen = false;
+            }
+            this.resetBankFade();
+            this.manageChatboxIcon(true);
             this.toastQueue.length = 0;
             this.toast = undefined;
             this.loadedForAccountKey = "";
@@ -491,8 +891,10 @@ export class BronzemanUnleashedPlugin extends Plugin {
             return;
         }
         if (state === GameState.LOGGED_IN) {
+            this.attachClientListeners();
             this.loadForCurrentPlayer(true);
             this.scanItemContainers(this.canUnlock());
+            this.manageChatboxIcon(false);
         }
     }
 
@@ -506,13 +908,120 @@ export class BronzemanUnleashedPlugin extends Plugin {
             const tick = this.client.getTickCount();
             if (tick - this.lastWithdrawTick > PENDING_WITHDRAW_TICKS) this.pendingWithdraws.clear();
         }
+        this.expireCollectionLogUnlocks();
+        this.manageChatboxIcon(false);
         const now = this.now();
         this.advanceToast(now);
     }
 
     onConfigChanged(event: ConfigChanged): void {
         if (event.getGroup() !== BronzemanUnleashedConfig.group) return;
+        if (event.getKey() === "useBronzemanIconOnNames") this.manageChatboxIcon(false);
         this.notify();
+    }
+
+    onWidgetLoaded(event: WidgetLoaded): void {
+        const groupId = event.getGroupId() | 0;
+        if (groupId === SHOPMAIN) this.shopOpen = true;
+        if (groupId === GE_OFFERS) this.geOffersOpen = true;
+    }
+
+    onScriptCallback(event: ScriptCallbackEvent): void {
+        if (event.eventName === "setChatboxInput") this.manageChatboxIcon(false);
+    }
+
+    onScriptPreFired(
+        scriptId: number,
+        vm?: Cs2Vm,
+        intArgs?: readonly number[],
+        objectArgs?: readonly any[],
+    ): void {
+        if (!this.isStarted()) return;
+        if (scriptId === OPEN_AMOUNT_PROMPT_SCRIPT_ID && this.pendingWithdrawLimit >= 0) {
+            this.rewriteAmountPromptTitle(vm, objectArgs);
+            return;
+        }
+        if (
+            scriptId === COLLECTION_LOG_SCRIPT_ID &&
+            this.getVarbitSafe(COLLECTION_POH_HOST_BOOK_OPEN) !== 1 &&
+            this.data &&
+            !this.isLockingItems() &&
+            this.canUnlock()
+        ) {
+            let itemId = -1;
+            if (intArgs && intArgs.length > 0) {
+                itemId = intArgs.find((value) => (value | 0) > 1) ?? -1;
+            } else if (vm && vm.intStackSize > 0) {
+                itemId = vm.intStack[vm.intStackSize - 1] | 0;
+            }
+            if (itemId > 1) this.tryUnlockItem(itemId);
+        }
+    }
+
+    onScriptFinished(scriptId: number): void {
+        if (!this.isStarted()) return;
+        if (scriptId === BANKMAIN_FINISHBUILDING_SCRIPT_ID || scriptId === BANKMAIN_SEARCH_REFRESH_SCRIPT_ID) {
+            this.applyBankFade();
+            return;
+        }
+        if (scriptId === BUILD_CHATBOX_SCRIPT_ID) {
+            this.manageChatboxIcon(false);
+            return;
+        }
+        if (scriptId === GE_SEARCH_BUILD_SCRIPT_ID) {
+            this.dimLockedGrandExchangeSearchResults();
+        }
+    }
+
+    handleChatboxPromptKey(event: {
+        mode: number;
+        keyTyped: number;
+        keyPressed: number;
+        text: string;
+    }): boolean {
+        if (!this.isStarted() || this.pendingWithdrawLimit < 0) return false;
+        if (event.mode !== AMOUNT_PROMPT_MODE || event.keyTyped !== 84) return false;
+        const typed = parseEnteredAmount(event.text);
+        if (!(typed > this.pendingWithdrawLimit)) return false;
+        const itemId = this.pendingWithdrawLimitItem;
+        const room = this.pendingWithdrawLimit;
+        this.clearPendingWithdrawLimit();
+        try {
+            this.client.runScript(CHATBOX_INPUT_CLOSE_SCRIPT_ID);
+        } catch {}
+        if (itemId > 1) this.sendWithdrawXTypedBlockedMessage(itemId, typed, room);
+        return true;
+    }
+
+    private rewriteAmountPromptTitle(vm?: Cs2Vm, objectArgs?: readonly any[]): void {
+        const newTitle = `Enter amount (max ${this.pendingWithdrawLimit}):`;
+        try {
+            if (objectArgs) {
+                const args = objectArgs as any[];
+                for (let i = 0; i < Math.min(args.length, 3); i++) {
+                    if (args[i] === AMOUNT_PROMPT_TITLE) {
+                        args[i] = newTitle;
+                        return;
+                    }
+                }
+            }
+            if (vm) {
+                for (let i = vm.stringStackSize - 1; i >= Math.max(0, vm.stringStackSize - 4); i--) {
+                    if (vm.stringStack[i] === AMOUNT_PROMPT_TITLE) {
+                        vm.stringStack[i] = newTitle;
+                        return;
+                    }
+                }
+            }
+        } catch {}
+    }
+
+    private getVarbitSafe(varbitId: number): number {
+        try {
+            return this.client.getVarbitValue(varbitId) | 0;
+        } catch {
+            return 0;
+        }
     }
 
     onItemContainerChanged(event: ItemContainerChanged): void {
@@ -523,6 +1032,7 @@ export class BronzemanUnleashedPlugin extends Plugin {
             this.bankSeenSinceOpen = true;
             this.bankQuantities = this.countCanonical(container.getItems().map((item) => ({ id: item.getId(), quantity: item.getQuantity() })));
             this.pendingWithdraws.clear();
+            if (this.destroyedItemId >= 0) this.lowerDestroyedItem();
             if (this.canUnlock() && !this.isLockingItems()) this.unlockFromItems(container.getItems());
             return;
         }
@@ -618,19 +1128,87 @@ export class BronzemanUnleashedPlugin extends Plugin {
             `${formatStackSize(Object.keys(entries).length)} items you already owned are locked in your bank. Everything you get from now on counts.`,
         );
         this.scanItemContainers(true);
+        this.applyBankFade();
+    }
+
+    /** After an incinerator destroy, locked quantity is at most what is left in the bank. */
+    private lowerDestroyedItem(): void {
+        if (this.destroyedItemId < 0 || !this.data?.startingItems) return;
+        const itemId = this.destroyedItemId;
+        const key = String(itemId);
+        const current = this.data.startingItems.quantities[key] ?? 0;
+        const bankQuantity = this.bankQuantities.get(itemId) ?? 0;
+        if (!(bankQuantity < current)) return;
+        if (bankQuantity <= 0) delete this.data.startingItems.quantities[key];
+        else this.data.startingItems.quantities[key] = bankQuantity;
+        this.destroyedItemId = -1;
+        saveAccountData(this.getAccountName(), this.data);
+        this.notify();
     }
 
     // ----- Menu restrictions --------------------------------------------------------------
 
     onMenuOptionClicked(action: MenuActionData): boolean {
         if (!this.isStarted() || !this.data) return false;
+        // Any new click ends a pending Withdraw-X prompt limit.
+        this.clearPendingWithdrawLimit();
+        this.handleIncineratorClick(action);
 
         if (this.enforceGroundItemRestriction(action)) return true;
         if (this.enforceTradeRestriction(action)) return true;
         if (this.enforcePlayerOwnedHouseRestriction(action)) return true;
         if (this.enforcePartyRoomRestriction(action)) return true;
+        if (this.enforcePlayerVersusPlayerLootRestriction(action)) return true;
         if (this.enforceItemLockRestriction(action)) return true;
         return false;
+    }
+
+    private widgetById(uid: number): Widget | null {
+        const clientAny = this.client as unknown as { getWidget?: (id: number) => Widget | null };
+        if (typeof clientAny.getWidget === "function") {
+            try {
+                const widget = clientAny.getWidget(uid);
+                if (widget) return widget;
+            } catch {}
+        }
+        const wm: any = (this.osrsClient as any).widgetManager;
+        const node = wm?.getWidgetByUid?.(uid | 0);
+        return node ? new WidgetImpl(wm, node) : null;
+    }
+
+    private canonicalWidgetId(uid: number): number {
+        const raw = uid | 0;
+        const wm: any = (this.osrsClient as any).widgetManager;
+        const node = wm?.getWidgetByUid?.(raw);
+        if (node) {
+            if (typeof node.fileId === "number" && node.fileId >= 0) return raw;
+            if (typeof node.parentUid === "number" && (node.parentUid | 0) > 0) return node.parentUid | 0;
+        }
+        return raw;
+    }
+
+    private findWidgetItemId(widget: Widget): number {
+        if (!widget) return -1;
+        const direct = widget.getItemId();
+        if (direct > 1) return direct;
+        for (const children of [widget.getStaticChildren(), widget.getDynamicChildren()]) {
+            for (const child of children ?? []) {
+                const itemId = this.findWidgetItemId(child);
+                if (itemId > 1) return itemId;
+            }
+        }
+        return -1;
+    }
+
+    private handleIncineratorClick(action: MenuActionData): void {
+        if (!this.isLockingItems()) return;
+        if (!sanitizeMenuText(action.option).toLowerCase().includes("destroy")) return;
+        const confirm = this.widgetById(BANKMAIN_INCINERATOR_CONFIRM_UID);
+        if (!confirm || confirm.isHidden()) return;
+        try {
+            const itemId = this.findWidgetItemId(confirm);
+            if (itemId > 1) this.destroyedItemId = canonicalizeItemId(itemId, this.osrsClient);
+        } catch {}
     }
 
     private enforceGroundItemRestriction(action: MenuActionData): boolean {
@@ -705,13 +1283,51 @@ export class BronzemanUnleashedPlugin extends Plugin {
             return true;
         }
         if (option === "enter house") {
-            const self = this.getAccountName().toLowerCase();
-            if (self && target.includes(self)) return false;
+            // Look up the clicked row's owner in the POH board name column (upstream behavior).
+            try {
+                const clicked = this.widgetById(action.param1);
+                const names = clicked ? this.widgetById(POH_BOARD_NAME_UID) : null;
+                const row = clicked && names ? names.getChild(clicked.getIndex()) : null;
+                if (row) {
+                    const owner = sanitizePlayerName(row.getText());
+                    const self = sanitizePlayerName(this.getAccountName());
+                    if (owner && self && owner === self) return false;
+                    this.sendRestrictionMessage(POH_ENTER_RESTRICTION);
+                    return true;
+                }
+            } catch {}
+            const self = sanitizePlayerName(this.getAccountName());
+            if (self && sanitizeMenuText(target).toLowerCase().includes(self)) return false;
             this.sendRestrictionMessage(POH_ENTER_RESTRICTION);
             return true;
         }
-        if (target.includes("go to a friend's house")) {
+        const clicked = this.widgetById(action.param1);
+        const widgetText = clicked ? sanitizeMenuText(clicked.getText()).toLowerCase() : "";
+        if (
+            (action.opcode === MenuOpcode.WidgetContinue && widgetText === "go to a friend's house") ||
+            target.includes("go to a friend's house")
+        ) {
             this.sendRestrictionMessage(POH_ENTER_RESTRICTION);
+            return true;
+        }
+        return false;
+    }
+
+    private enforcePlayerVersusPlayerLootRestriction(action: MenuActionData): boolean {
+        if (!this.data?.gameRules.restrictPlayerVersusPlayerLoot) return false;
+        const widgetId = this.canonicalWidgetId(action.param1);
+        if (widgetId === WILDY_LOOT_CHEST_ITEMS_UID) {
+            const option = sanitizeMenuText(action.option);
+            if (option.startsWith("Take") || option.startsWith("Bank")) {
+                this.sendRestrictionMessage(PVP_LOOT_KEY_RESTRICTION);
+                return true;
+            }
+        }
+        if (
+            widgetId === WILDY_LOOT_CHEST_WITHDRAWBANK_UID ||
+            widgetId === WILDY_LOOT_CHEST_WITHDRAWINV_UID
+        ) {
+            this.sendRestrictionMessage(PVP_LOOT_KEY_RESTRICTION);
             return true;
         }
         return false;
@@ -742,10 +1358,14 @@ export class BronzemanUnleashedPlugin extends Plugin {
 
         const canonical = canonicalizeItemId(itemId, this.osrsClient);
         if (requested === WITHDRAW_X) {
-            const locked = Math.max(0, bankQuantity - this.withdrawRoom(canonical));
-            if (locked > 0) {
-                this.sendRestrictionMessage(WITHDRAW_X_RESTRICTION);
+            const room = this.withdrawRoom(canonical);
+            if (room <= 0) {
+                this.sendWithdrawBlockedMessage(canonical, 0, room);
                 return true;
+            }
+            if (room < bankQuantity) {
+                this.pendingWithdrawLimit = room;
+                this.pendingWithdrawLimitItem = canonical;
             }
             return false;
         }
@@ -764,6 +1384,14 @@ export class BronzemanUnleashedPlugin extends Plugin {
             this.lastWithdrawTick = this.client.getTickCount();
         }
         return false;
+    }
+
+    private sendWithdrawXTypedBlockedMessage(itemId: number, typed: number, room: number): void {
+        this.sendItemRestrictionMessage(
+            itemId,
+            `You can't withdraw ${compactStackSize(typed)} `,
+            ` because you only have ${compactStackSize(room)} available. The rest is locked.`,
+        );
     }
 
     private sendWithdrawBlockedMessage(itemId: number, requested: number, room: number): void {
@@ -791,6 +1419,201 @@ export class BronzemanUnleashedPlugin extends Plugin {
         if (!inventory) return INVENTORY_SIZE;
         const count = inventory.getItems().filter((item) => item.getId() > 1 && item.getQuantity() > 0).length;
         return Math.max(0, INVENTORY_SIZE - count);
+    }
+
+    // ----- Bank / shop / GE overlays ------------------------------------------------------
+
+    widgetOverlays(): WidgetOverlay[] {
+        return [this.shopOverlay, this.bankOverlay];
+    }
+
+    private shopOverlaySignature(): string {
+        return `${this.shopOpen ? 1 : 0}:${this.version}:${
+            this.config.showUnlockedItemsIndicatorInShops() ? 1 : 0
+        }:${this.data ? 1 : 0}`;
+    }
+
+    private bankOverlaySignature(): string {
+        return `${this.getItemLockStatus()}:${this.version}:${
+            this.config.showLockedItemPadlock() ? 1 : 0
+        }:${this.config.showUsableAmount() ? 1 : 0}:${this.isStarted() ? 1 : 0}`;
+    }
+
+    private drawShopOverlay(context: WidgetOverlayDrawContext): { x: number; y: number; w: number; h: number }[] {
+        if (!this.isStarted() || !this.data || !this.shopOpen) return [];
+        if (!this.config.showUnlockedItemsIndicatorInShops()) return [];
+        const items = this.widgetById(SHOPMAIN_ITEMS_UID);
+        if (!items || items.isHidden()) return [];
+        const bounds = items.getBounds();
+        if (!bounds) return [];
+        const children = items.getDynamicChildren();
+        if (!children.length) return [];
+        const checkmark = getCustomModIconCanvas(CHECKMARK_ICON_FRAME);
+        if (!checkmark) return [];
+        let texture: any;
+        try {
+            texture = context.renderer.createTextureFromCanvas("bu-shop-checkmark", checkmark);
+        } catch {
+            return [];
+        }
+        const covered: { x: number; y: number; w: number; h: number }[] = [];
+        for (const child of children) {
+            if (!child || child.isHidden()) continue;
+            const itemId = child.getItemId();
+            if (itemId <= 0) continue;
+            let unlocked = false;
+            try {
+                unlocked = this.isItemUnlocked(itemId);
+            } catch {
+                continue;
+            }
+            if (!unlocked) continue;
+            const b = child.getBounds();
+            if (!b) continue;
+            const x = b.x + b.width - CHECKMARK_SIZE - 1;
+            const y = b.y + b.height - CHECKMARK_SIZE - 1;
+            const clipX = Math.max(x, bounds.x);
+            const clipY = Math.max(y, bounds.y);
+            const clipRight = Math.min(x + CHECKMARK_SIZE, bounds.x + bounds.width);
+            const clipBottom = Math.min(y + CHECKMARK_SIZE, bounds.y + bounds.height);
+            if (clipRight <= clipX || clipBottom <= clipY) continue;
+            const clipW = clipRight - clipX;
+            const clipH = clipBottom - clipY;
+            try {
+                context.renderer.drawTexture(
+                    texture,
+                    clipX,
+                    clipY,
+                    clipW,
+                    clipH,
+                    clipW / CHECKMARK_SIZE,
+                    clipH / CHECKMARK_SIZE,
+                    0,
+                    [0, 0, 0],
+                    false,
+                    false,
+                    0.5,
+                    (clipX - x) / CHECKMARK_SIZE,
+                    (clipY - y) / CHECKMARK_SIZE,
+                );
+                covered.push({ x: clipX, y: clipY, w: clipW, h: clipH });
+            } catch {}
+        }
+        return covered;
+    }
+
+    private drawBankItemOverlay(context: ItemSpriteDrawContext): void {
+        if (!this.isStarted() || !this.data || this.getItemLockStatus() !== "COUNTED") return;
+        const widget = context.widget;
+        if (!widget || (widget.parentUid | 0) !== BANKMAIN_ITEMS_UID) return;
+        const itemId = widget.itemId ?? -1;
+        const quantity = widget.itemQuantity ?? 0;
+        if (itemId <= 1 || quantity <= 0) return;
+        if (this.startingQuantity(itemId) <= 0) return;
+        const room = this.withdrawRoom(itemId);
+        const padlock = getCustomModIconCanvas(PADLOCK_ICON_FRAME);
+        const padlockWidth = padlock?.width ?? BRONZEMAN_PADLOCK_ICON.width;
+        const padlockHeight = padlock?.height ?? BRONZEMAN_PADLOCK_ICON.height;
+        const lockX = context.x + context.w - padlockWidth - 1;
+        const lockY = context.y + 1;
+        if (this.config.showLockedItemPadlock() && padlock) {
+            try {
+                const texture = context.renderer.createTextureFromCanvas("bu-bank-padlock", padlock);
+                context.renderer.drawTexture(
+                    texture,
+                    lockX,
+                    lockY,
+                    padlockWidth,
+                    padlockHeight,
+                    1,
+                    1,
+                    0,
+                    [0, 0, 0],
+                    false,
+                    false,
+                    1,
+                );
+            } catch {}
+        }
+        if (room > 0 && this.config.showUsableAmount()) {
+            const text = compactStackSize(room);
+            let width = text.length * 6;
+            try {
+                width = context.fontLoader(FONT_PLAIN_11)?.measure(text) ?? width;
+            } catch {}
+            const centerX = lockX + padlockWidth / 2;
+            const maxRight = context.x + context.w;
+            const tx = Math.min(Math.trunc(centerX - width / 2), maxRight - width);
+            const ty = lockY + padlockHeight;
+            try {
+                drawTextGL(
+                    context.renderer, context.fontLoader, text,
+                    tx + 1, ty + 1, Math.max(width + 4, 12), 14,
+                    FONT_PLAIN_11, 0x000000, 0, 0, false, 1,
+                );
+                drawTextGL(
+                    context.renderer, context.fontLoader, text,
+                    tx, ty, Math.max(width + 4, 12), 14,
+                    FONT_PLAIN_11, 0xcd8c52, 0, 0, false, 1,
+                );
+            } catch {}
+        }
+    }
+
+    private applyBankFade(): void {
+        this.applyBankFadeState(this.isStarted() && this.getItemLockStatus() === "COUNTED");
+    }
+
+    private resetBankFade(): void {
+        this.applyBankFadeState(false);
+    }
+
+    private applyBankFadeState(active: boolean): void {
+        if (!active && !this.hasFadedBankItems) return;
+        const items = this.widgetById(BANKMAIN_ITEMS_UID);
+        if (!items || items.isHidden()) {
+            if (!active) this.hasFadedBankItems = false;
+            return;
+        }
+        this.hasFadedBankItems = active;
+        try {
+            for (const item of items.getDynamicChildren()) {
+                if (!item) continue;
+                const itemId = item.getItemId();
+                const quantity = item.getItemQuantity();
+                const locked = active && itemId > 1 && quantity > 0 &&
+                    this.startingQuantity(itemId) > 0 && this.withdrawRoom(itemId) <= 0;
+                if (locked) {
+                    if (item.getOpacity() !== LOCKED_OPACITY) item.setOpacity(LOCKED_OPACITY);
+                } else if (item.getOpacity() === LOCKED_OPACITY) {
+                    item.setOpacity(0);
+                }
+            }
+        } catch {}
+    }
+
+    private dimLockedGrandExchangeSearchResults(): void {
+        if (!this.isStarted() || !this.data || !this.geOffersOpen) return;
+        if (!this.data.gameRules.preventGrandExchangeBuyOffers) return;
+        const widget = this.widgetById(CHATBOX_MES_LAYER_SCROLLCONTENTS_UID);
+        if (!widget) return;
+        const children = widget.getDynamicChildren();
+        if (!children || children.length < 2 || children.length % 3 !== 0) return;
+        for (let i = 0; i < children.length; i += 3) {
+            const itemWidget = children[i + 2];
+            const itemId = itemWidget.getItemId();
+            let unlocked = false;
+            try {
+                unlocked = this.isItemUnlocked(itemId);
+            } catch {
+                return;
+            }
+            if (!unlocked) {
+                children[i].setHidden(true);
+                children[i + 1].setOpacity(120);
+                itemWidget.setOpacity(120);
+            }
+        }
     }
 
     // ----- Unlock toast overlay -----------------------------------------------------------

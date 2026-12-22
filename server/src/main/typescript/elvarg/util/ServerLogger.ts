@@ -166,6 +166,15 @@ export class ServerLogger {
           : console.log.bind(console),
     };
 
+    // A closed console pipe (parent terminal closed, nodemon restart) must not crash the server or
+    // throw from the crash logger itself: swallowing EPIPE keeps the game loop running.
+    const ignorePipeError = (error: any) => {
+      if (error?.code === "EPIPE" || error?.code === "ERR_STREAM_DESTROYED") return;
+      // Nothing safe left to report a stream error to; never throw from this handler.
+    };
+    process.stdout.on("error", ignorePipeError);
+    process.stderr.on("error", ignorePipeError);
+
     const write = (level: LogLevel, fn: LoggerFn, ...args: any[]) => {
       if (!GameConstants.SERVER_LOG_WRITES_ENABLED) {
         return;
@@ -197,7 +206,11 @@ export class ServerLogger {
       } catch {
         // Keep stdout/stderr logging even if disk writes fail.
       }
-      fn(...args);
+      try {
+        fn(...args);
+      } catch (error: any) {
+        if (error?.code !== "EPIPE" && error?.code !== "ERR_STREAM_DESTROYED") throw error;
+      }
     };
 
     console.log = (...args: any[]) => write("info", original.log, ...args);

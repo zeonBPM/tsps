@@ -3374,6 +3374,7 @@ export function renderWidgetTreeGL(glr: GLRenderer, root: Widget, opts: GLRender
                     // Draw over the stock item border while keeping later widgets above this item.
                     opts.drawItemSpriteOverlay?.({
                         renderer: glr, widget: w, x, y, w: width, h: height,
+                        fontLoader: opts.fontLoader,
                         image: () => opts.itemIconCanvas?.(itemId, qty, 0, 0, 0),
                     });
                 }

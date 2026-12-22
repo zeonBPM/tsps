@@ -92,6 +92,8 @@ export type WidgetInputControllerDeps = {
     ) => void;
     handleWidgetAction: (event: WidgetActionEvent) => void;
     handlePluginWidgetAction?: (event: WidgetActionEvent) => boolean;
+    /** Client plugins see a key before an open chatbox prompt; true consumes it. */
+    handleChatboxPromptKey?: (event: { mode: number; keyTyped: number; keyPressed: number; text: string }) => boolean;
     handleTradeWidgetAction: (
         widget: any,
         event: { option?: string; slot?: number; itemId?: number },

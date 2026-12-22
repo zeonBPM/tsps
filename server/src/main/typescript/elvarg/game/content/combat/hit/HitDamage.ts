@@ -54,7 +54,7 @@ export class HitDamage {
     }
 
     public setDamage(damage: number): void {
-
+        if (this.blocked) return;
         const previousDamage = this.damage;
         const previousBonus = this.visibleBonusDamage();
 
@@ -68,7 +68,7 @@ export class HitDamage {
     }
 
     public incrementDamage(damage: number): void {
-
+        if (this.blocked) return;
         const bonus = this.bonusHitsplat;
         const previousBonus = this.visibleBonusDamage();
 
@@ -111,7 +111,7 @@ export class HitDamage {
      * health a multi-splat hit has left for this splat), else to what it was cut to.
      */
     public multiplyDamage(mod: number, limit?: number): void {
-
+        if (this.blocked) return;
         const rolled = this.getUncappedDamage();
         const scaled = rolled * mod;
         const bonus = this.bonusHitsplat;

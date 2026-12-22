@@ -168,8 +168,7 @@ export class UseItemPacketListener {
     const target = World.getNpcs().get(targetIndex);
     const item = player.getInventory().getItems()[slot];
 
-    if (!target || !target.canBeObservedBy(player) || !item || item.getId() !== itemId || !this.canUse(player, itemId)) {
-
+    if (!target || !target.canBeObservedBy(player) || !item || item.getId() !== itemId) {
       return;
     }
     const definition = target.getCurrentDefinition(player);
