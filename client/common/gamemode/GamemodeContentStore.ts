@@ -174,7 +174,29 @@ export type CustomModIconRow = {
 
 type CustomModIconEntry = { width: number; height: number; pixels: Uint8ClampedArray; canvas?: HTMLCanvasElement };
 const customModIcons = new Map<number, CustomModIconEntry>();
+/** Plugin-local icons (not from a world content payload); they survive world changes. */
+const localModIcons = new Map<number, CustomModIconEntry>();
 let customModIconsRevision = 0;
+
+/**
+ * Registers an icon a plugin draws with `<img=frame>` and cache sprites. Unlike server payload
+ * rows, plugin frames may be 256 or higher so they do not collide with stock mod icons.
+ */
+export function registerLocalModIconRgba(frame: number, width: number, height: number, rgbaBase64: string): boolean {
+    const id = frame | 0;
+    if (!Number.isInteger(frame) || id < 0 || id > 1_000_000 ||
+        !Number.isInteger(width) || width <= 0 || width > 32 ||
+        !Number.isInteger(height) || height <= 0 || height > 32 || typeof rgbaBase64 !== "string") return false;
+    const pixels = decodeBase64Rgba(rgbaBase64, width * height * 4);
+    if (!pixels) return false;
+    localModIcons.set(id, { width, height, pixels });
+    customModIconsRevision++;
+    return true;
+}
+
+export function unregisterLocalModIcon(frame: number): void {
+    if (localModIcons.delete(frame | 0)) customModIconsRevision++;
+}
 
 export function getCustomModIconsRevision(): number {
     return customModIconsRevision;
@@ -197,11 +219,13 @@ function decodeBase64Rgba(base64: string, expectedBytes: number): Uint8ClampedAr
 }
 
 export function getCustomModIconWidth(frame: number): number | undefined {
-    return customModIcons.get(frame | 0)?.width;
+    const id = frame | 0;
+    return localModIcons.get(id)?.width ?? customModIcons.get(id)?.width;
 }
 
 export function getCustomModIconCanvas(frame: number): HTMLCanvasElement | undefined {
-    const entry = customModIcons.get(frame | 0);
+    const id = frame | 0;
+    const entry = localModIcons.get(id) ?? customModIcons.get(id);
     if (!entry) return undefined;
     if (entry.canvas) return entry.canvas;
     if (typeof document === "undefined") return undefined;
